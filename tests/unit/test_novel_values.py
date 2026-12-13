@@ -122,8 +122,17 @@ def test_a_known_value_is_never_recorded() -> None:
     assert tracker.novel == {}
 
 
-@pytest.mark.parametrize("code", [590, 591, 592, 593, 594, 595, 596, 604])
-def test_emptying_station_faults_are_known(code: int) -> None:
+# Every fault code the app (APK v1.4.32) handles as an int literal in its fault handlers.
+_APP_HANDLED_FAULTS = [
+    *(529, 533, 534, 550, 551, 559, 560, 561, 562, 563, 564, 565, 566, 567, 568, 569, 570),
+    *(572, 573, 574, 581, 582, 583, 584, 585, 586, 587, 588, 589),
+    *(590, 591, 592, 593, 594, 595, 596, 604, 611, 612, 645, 646, 700),
+    *(2012, 2013, 2014, 2015, 2017, 2111, 2112, 2114, 2118),
+]
+
+
+@pytest.mark.parametrize("code", _APP_HANDLED_FAULTS)
+def test_app_handled_faults_are_known(code: int) -> None:
     # Issue #247: 591 reached users as "unrecognised" though PROTOCOL.md §15.4 had it.
     tracker = _tracker()
 

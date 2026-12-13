@@ -738,6 +738,53 @@ The **21xx range are lifecycle status notifications**, not hardware faults. The 
 §15.4 rather than inline here, because they only occur with that accessory attached and
 `RobotError.java` defines no named constants for them.
 
+#### Codes with no `RobotError.java` constant
+
+`ControlMainActivity`/`ControlMain330GActivity` handle these as int literals; text from
+`res/values/strings.xml` (`fault_title_<code>` / `fault_summery_<code>`), decoded with
+`apktool d --no-src` from APK v1.4.32 on 2026-12-13. Which product IDs gate each code was
+not traced — several (wash station, roller) clearly belong to other models.
+
+| Code | App title (en) | Notes |
+|------|----------------|-------|
+| 529 | Make sure the water tank and the mopping plate are installed | |
+| 533 | Excessive standby time. The robot has been turned off. | |
+| 534 | Low battery level | Summary: robot turned off |
+| 550 | Abnormal battery temperature | Same text as 530 |
+| 551 | Battery temperature returned to normal | Same text as 531 |
+| 559 | Failed to create map | Summary: clear obstacles in the navigation path |
+| 560 | Abnormal side brush | |
+| 561 | Visual recognition sensor abnormal | |
+| 562 | Infrared sensor along the edge abnormal | |
+| 563 | The dust compartment has been removed | |
+| 564 | The 2-in-1 water tank has been removed | |
+| 565 | Laser sensor is obscured | |
+| 566 | The water tank has been removed | |
+| 567 | Overcurrent protection due to blocked brush | |
+| 568 / 569 | The left / right driving wheel is abnormal | |
+| 570 | The main brush is abnormal | |
+| 572 | Please move the robot out of the restricted area and start again. | |
+| 573 | Fan abnormal | |
+| 574 | The lidar is entangled or stuck | |
+| 581 | The clean water tank is empty | Wash station |
+| 582, 586 | Dirt water tank is full | Wash station |
+| 583 / 584 / 585 | No fresh water tank / No dirty water tank / No dirty water filter | Wash station; English only in the APK |
+| 587 | The water station is disconnected | Summary: make sure the cleaning brush is installed |
+| 588 | Robot might be on a carpet | |
+| 589, 611 | Couldn't reposition | Summary: move the robot to the dock and recreate the map |
+| 612 | Couldn't reposition | Summary: the map has changed, recreate it |
+| 645 | Roller is not properly installed or missing. | |
+| 646 | Abnormal roller. | |
+| 700 | Abnormal roller. | Summary: roller might be blocked |
+| 2012 | Unable to reach some areas. | Summary: cleaning incomplete |
+| 2013 | Did not start from the self-cleaning station. | English only in the APK |
+| 2014 | Carpet detection abnormal | |
+| 2015 | Self-cleaning… try again later! | |
+| 2017 | Couldn't create the map | Summary: don't move the self-cleaning station during operation |
+| 2111, 2112 | Creating map | *(status, not error — `isStatusNoThisFault()`)* |
+| 2114 | The host has been cleaned continuously for 15 hours. Please clean the dust compartment in good time! | English only in the APK |
+| 2118 | — | *(status)* Sets the status line to the `three_times` string ("Three times"), the clean-count option. Meaning inferred, not confirmed |
+
 ---
 
 ## 7. Known python-karcher Issues
