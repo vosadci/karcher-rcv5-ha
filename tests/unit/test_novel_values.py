@@ -122,6 +122,16 @@ def test_a_known_value_is_never_recorded() -> None:
     assert tracker.novel == {}
 
 
+@pytest.mark.parametrize("code", [590, 591, 592, 593, 594, 595, 596, 604])
+def test_emptying_station_faults_are_known(code: int) -> None:
+    # Issue #247: 591 reached users as "unrecognised" though PROTOCOL.md §15.4 had it.
+    tracker = _tracker()
+
+    tracker.observe("fault", code)
+
+    assert tracker.novel == {}
+
+
 def test_a_missing_value_is_never_recorded() -> None:
     """None is "the robot did not report this", not a discovery."""
     tracker = _tracker()

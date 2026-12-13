@@ -86,6 +86,8 @@ a CI gate (ADR-0004).
   longer blames an unrecognized robot model — those now set up normally.
 
 ### Fixed
+- Robot status now names the emptying-station faults (590–596, 604, e.g. "replace the filter
+  bag") instead of showing "unknown".
 - Setup no longer fails on Home Assistant 2026.11 with "cannot import name
   'ISSUE_SEGMENTS_CHANGED'" (#224).
 - Deleting a robot now also removes its repair notices; leftovers from robots deleted earlier

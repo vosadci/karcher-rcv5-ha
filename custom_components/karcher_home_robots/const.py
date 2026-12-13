@@ -96,6 +96,15 @@ FAULT_CODE_DESCRIPTIONS: dict[int, str] = {
     527: "dust_box_full_alt",
     530: "battery_temp_abnormal",
     531: "battery_temp_normal",
+    # Emptying station (doc/PROTOCOL.md §15.4; RCV 5, issue #247).
+    590: "emptying_failed_cover_filter",
+    591: "emptying_failed_filter_bag",
+    592: "emptying_filter_cleaning",
+    593: "emptying_failed_cover_open",
+    594: "emptying_failed_bag_missing",
+    595: "emptying_failed_robot_position",
+    596: "emptying_failed_robot_position",
+    604: "emptying_already_started",
     # Wash station tanks (Indoor Robots app 1.0.5 DeviceFault; RVM 4, issue #209).
     711: "station_fresh_water_tank",
     712: "station_dirty_water_tank",
