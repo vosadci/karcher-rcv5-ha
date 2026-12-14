@@ -45,7 +45,7 @@ dependencies = [
   # (only its Docker image happens to ship it). A range, not an exact pin: HA
   # installs requirements under its package_constraints.txt, which picks the
   # version; an exact pin here would conflict the day HA moves numpy.
-  "numpy>=2.3.2,<3",
+  "numpy>=2.5.5,<3",
 ]
 
 [project.optional-dependencies]
@@ -64,7 +64,7 @@ test = [
   # installs requirements_all.txt), but neither HA's package nor
   # pytest-homeassistant installs it (phcc used to). Match HA's
   # homeassistant/package_constraints.txt for the pinned HA above.
-  "numpy==2.3.2",
+  "numpy==2.5.5",
   # phcc also bundled these; pytest-homeassistant doesn't. `timeout` in
   # [tool.pytest.ini_options] and the CI --cov flags need them.
   "pytest-cov>=7.1.0,<8",
