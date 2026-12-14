@@ -42,6 +42,11 @@ dependencies = [
   # we also import it directly for HA-side helpers. Floor tracks whatever
   # aiohttp the current stable HA pin below requires exactly.
   "aiohttp>=3.14.5,<4",
+  # map_render.py imports numpy at load time, and HA core does not require it
+  # (only its Docker image happens to ship it). A range, not an exact pin: HA
+  # installs requirements under its package_constraints.txt, which picks the
+  # version; an exact pin here would conflict the day HA moves numpy.
+  "numpy>=2.3.2,<3",
 ]
 
 [project.optional-dependencies]

@@ -86,6 +86,8 @@ a CI gate (ADR-0004).
   longer blames an unrecognized robot model — those now set up normally.
 
 ### Fixed
+- Setup no longer fails on Home Assistant installs that lack numpy; the integration now
+  declares it, so Home Assistant installs it.
 - Robot status now names 51 more fault and status codes the Kärcher app knows — emptying
   station, wash station, sensors, wheels, rollers, map creation — instead of showing "unknown".
 - Setup no longer fails on Home Assistant 2026.11 with "cannot import name

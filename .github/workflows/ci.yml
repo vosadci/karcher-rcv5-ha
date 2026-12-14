@@ -115,7 +115,7 @@ jobs:
           cache: pip
         # Install only our declared runtime deps — not HA or pytest-homeassistant, whose
         # transitive dep trees are their maintainers' responsibility to audit.
-      - run: pip install "karcher-home==0.5.1" "aiohttp>=3.14.5,<4" pip-audit
+      - run: pip install "karcher-home==0.5.1" "aiohttp>=3.14.5,<4" "numpy>=2.3.2,<3" pip-audit
       - name: pip-audit
         # Gating: we either believe the signal or we delete the job.
         # `|| true` was the worst of both worlds.
