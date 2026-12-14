@@ -1,5 +1,6 @@
 import { html } from "../lit-core.js";
 import { tr, countLabels, CLEANING_MODE_LABELS } from "./i18n.js";
+import { isHaStyle } from "./constants.js";
 
 // Pure derivation of stat tiles, selector rows, room rows, labels, predicates.
 // Numeric wire values → option key (used to read room_preferences attribute)
@@ -79,6 +80,41 @@ export function nextEditorConfig(prevConfig, configKey, value) {
   }
   for (const k of Object.keys(next)) {
     if (next[k] === undefined) delete next[k];
+  }
+  return next;
+}
+
+const _ENTITY_KEYS = ["vacuum_entity", ..._EDITOR_COMPANIONS.map((c) => c.key)];
+
+// What the editor's ha-form shows: unset companions fall back to their derived
+// default, and card_style becomes the `ha_look` boolean.
+export function editorFormData(config) {
+  const c = config || {};
+  return { ...deriveCompanions(c.vacuum_entity), ...c, ha_look: isHaStyle(c) };
+}
+
+// Pure: map an ha-form value back onto the card config. Only fields the user
+// changed are touched, so hand-written YAML keys survive an unrelated edit.
+export function configFromEditorForm(prevConfig, formValue) {
+  const shown = editorFormData(prevConfig);
+  const norm = (v) => (v == null || v === false ? "" : v);
+  const changed = (k) => norm(formValue[k]) !== norm(shown[k]);
+  let next = { ...(prevConfig || {}) };
+  for (const key of _ENTITY_KEYS) {
+    if (changed(key)) next = nextEditorConfig(next, key, formValue[key]);
+  }
+  if (changed("card_height")) {
+    const n = parseInt(formValue.card_height, 10);
+    if (n > 0) next.card_height = n;
+    else delete next.card_height;
+  }
+  if (changed("show_debug")) {
+    if (formValue.show_debug) next.show_debug = true;
+    else delete next.show_debug;
+  }
+  if (changed("ha_look")) {
+    if (formValue.ha_look) next.card_style = "ha";
+    else delete next.card_style;
   }
   return next;
 }

@@ -3,6 +3,8 @@ import {
   roomColor,
   deriveCompanions,
   nextEditorConfig,
+  editorFormData,
+  configFromEditorForm,
   isBusy,
   isOccupied,
   buttonStates,
@@ -111,6 +113,47 @@ describe("nextEditorConfig", () => {
   it("tolerates a missing prevConfig", () => {
     expect(nextEditorConfig(undefined, "vacuum_entity", "vacuum.rcv5"))
       .toEqual({ vacuum_entity: "vacuum.rcv5" });
+  });
+});
+
+describe("configFromEditorForm", () => {
+  const base = { vacuum_entity: "vacuum.rcv5" };
+  const apply = (cfg, patch) => configFromEditorForm(cfg, { ...editorFormData(cfg), ...patch });
+
+  it("shows derived companions and the HA look as a boolean", () => {
+    const d = editorFormData({ ...base, card_style: "ha" });
+    expect(d.battery_entity).toBe("sensor.rcv5_battery");
+    expect(d.ha_look).toBe(true);
+  });
+
+  it("leaves the config untouched when nothing changed", () => {
+    const cfg = { ...base, card_style: "custom", foo: 1 };
+    expect(apply(cfg, {})).toEqual(cfg);
+  });
+
+  it("does not write derived companions back", () => {
+    expect(apply(base, { show_debug: true })).toEqual({ ...base, show_debug: true });
+  });
+
+  it("sets and clears card_height", () => {
+    expect(apply(base, { card_height: 500 })).toEqual({ ...base, card_height: 500 });
+    expect(apply({ ...base, card_height: 500 }, { card_height: undefined })).toEqual(base);
+  });
+
+  it("removes show_debug and card_style when switched off", () => {
+    const cfg = { ...base, show_debug: true, card_style: "ha" };
+    expect(apply(cfg, { show_debug: false, ha_look: false })).toEqual(base);
+  });
+
+  it("re-derives companions when the vacuum changes", () => {
+    const cfg = { ...base, battery_entity: "sensor.custom" };
+    expect(apply(cfg, { vacuum_entity: "vacuum.new", map_entity: "image.rcv5_map" }))
+      .toEqual({ vacuum_entity: "vacuum.new", battery_entity: "sensor.custom" });
+  });
+
+  it("stores an override picked in the advanced section", () => {
+    expect(apply(base, { map_entity: "image.other" }))
+      .toEqual({ ...base, map_entity: "image.other" });
   });
 });
 

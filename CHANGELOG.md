@@ -86,6 +86,8 @@ a CI gate (ADR-0004).
   longer blames an unrecognized robot model — those now set up normally.
 
 ### Fixed
+- Lovelace card editor: the card height field and the labels on the debug and Home Assistant
+  look switches are back on recent Home Assistant versions.
 - Setup no longer fails on Home Assistant installs that lack numpy; the integration now
   declares it, so Home Assistant installs it.
 - Robot status now names 51 more fault and status codes the Kärcher app knows — emptying
