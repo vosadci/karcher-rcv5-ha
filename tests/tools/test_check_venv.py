@@ -32,7 +32,7 @@ def test_prerelease_ha_is_rejected(monkeypatch: pytest.MonkeyPatch, version: str
     assert problem is not None
     assert "PRE-RELEASE" in problem
     # Names the actual lever, since HA is never pinned directly.
-    assert "pytest-homeassistant-custom-component" in problem
+    assert "pytest-homeassistant pin" in problem
 
 
 def test_ha_absent_is_not_this_checks_business(monkeypatch: pytest.MonkeyPatch) -> None:

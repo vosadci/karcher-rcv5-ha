@@ -13,7 +13,7 @@ from custom_components.karcher_home_robots._model_profile import SupportTier
 from custom_components.karcher_home_robots._types import DeviceProperties
 from custom_components.karcher_home_robots.adapter import Device, Room
 from custom_components.karcher_home_robots.const import DOMAIN
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 # ---------------------------------------------------------------------------
 # DeviceProperties helpers

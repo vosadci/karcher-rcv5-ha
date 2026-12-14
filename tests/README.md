@@ -5,12 +5,12 @@
 ### Setup
 
 ```bash
-make install   # installs pytest-homeassistant-custom-component and friends
+make install   # installs pytest-homeassistant and friends
 make test      # runs all tests
 make test-cov  # runs tests with coverage report
 ```
 
-Dependencies are declared in the `test` extra in [pyproject.toml](../pyproject.toml). The framework is `pytest-homeassistant-custom-component`, which provides a real (in-memory) Home Assistant instance for each test.
+Dependencies are declared in the `test` extra in [pyproject.toml](../pyproject.toml). The framework is `pytest-homeassistant` (published by HA core), which provides a real (in-memory) Home Assistant instance for each test.
 
 ### Structure
 

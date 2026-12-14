@@ -61,7 +61,7 @@
 
 | Constraint | Type | Detail |
 |---|---|---|
-| Minimum HA version: 2026.10.0 | Soft | Declared in `hacs.json`. Set to the version against which the integration was developed and tested. Can be lowered if tested on earlier versions |
+| Minimum HA version: 2026.12.0 | Soft | Declared in `hacs.json`. Set to the version against which the integration was developed and tested. Can be lowered if tested on earlier versions |
 | Python 3.13 | Soft | HA OS runs Python 3.13; type annotations and standard library usage must be compatible. No Python-version-specific APIs used that would break on 3.12+ |
 | `VacuumActivity` enum | Hard | `STATE_*` string constants (`STATE_CLEANING`, `STATE_DOCKED`, etc.) are removed. `VacuumActivity` enum and `activity` property on `StateVacuumEntity` are required |
 | Battery as separate `SensorEntity` | Hard | `VacuumEntityFeature.BATTERY` and `battery_level` on the vacuum entity are removed in HA 2026.8. Battery must be a separate `SensorEntity` with `SensorDeviceClass.BATTERY` |
@@ -92,7 +92,7 @@
 | Language: Python | Hard | Home Assistant custom integrations must be written in Python |
 | Type annotations required | Soft | All public methods and module-level variables should be type-annotated. `mypy` is used for type checking in CI |
 | Linter: ruff | Soft | `ruff check` and `ruff format --check` run in CI. Standard HA community tooling choice |
-| Test framework: pytest | Soft | `pytest` with `pytest-homeassistant-custom-component`, `pytest-asyncio` (mode=auto), `pytest-cov` |
+| Test framework: pytest | Soft | `pytest` with `pytest-homeassistant`, `pytest-asyncio` (mode=auto), `pytest-cov` |
 | Python for tools: local venv with `karcher-home` | Hard (local) | `karcher-home` is installed only in a dedicated dev environment; system `python3` does not have it. All `tools/*.py` scripts must be run with that interpreter. The exact path is machine-specific — see `.claude/CLAUDE.md` |
 | No git-URL requirements | Hard | See §3: PyPI packages only in `manifest.json requirements` |
 | Secrets not committed | Hard | `karcher-mqtt-certs/` is gitignored. `iot_dev.p12`, `server.bks`, and derived cert files are not committed. Research passwords found in the APK are not committed anywhere, docs included |

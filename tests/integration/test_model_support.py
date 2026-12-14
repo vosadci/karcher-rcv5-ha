@@ -37,7 +37,7 @@ from custom_components.karcher_home_robots.map_data import (
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.issue_registry import IssueSeverity
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 from tests.conftest import TEST_DEVICE, make_entry, make_props
 
 _UNCERTAIN = "model_support_uncertain"

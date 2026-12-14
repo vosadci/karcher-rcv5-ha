@@ -39,7 +39,7 @@ jobs:
           cache: pip
       - run: pip install -e '.[test,dev]'
       # Runs here rather than as its own job so it lands inside an already-required
-      # check: phcc pins HA exactly, so a dependabot phcc bump can move the whole
+      # check: pytest-homeassistant pins HA exactly, so a dependabot bump can move the whole
       # suite onto an HA beta while every gate stays green (PR #143 did exactly
       # that). Fails fast, before mypy, because a wrong HA invalidates what follows.
       - name: Reject pre-release Home Assistant
@@ -47,7 +47,7 @@ jobs:
       - run: python -m mypy --strict custom_components/karcher_home_robots
 
   tests:
-    # HA version is owned by pytest-homeassistant-custom-component (see the
+    # HA version is owned by pytest-homeassistant (see the
     # Install deps step). "latest" is deliberately avoided: green today, red
     # tomorrow is not a useful signal. Bump on a deliberate HA upgrade PR.
     name: Tests
@@ -59,8 +59,8 @@ jobs:
           python-version: "3.14"
           cache: pip
       - name: Install deps
-        # HA version is owned by pytest-homeassistant-custom-component; no
-        # separate pin needed. Bumping phcc lower bound in pyproject.toml is
+        # HA version is owned by pytest-homeassistant; no separate pin
+        # needed. Bumping its exact pin in pyproject.toml is
         # the correct way to advance the tested HA version.
         run: pip install -e '.[test]'
       - name: Run tests with coverage
@@ -76,7 +76,7 @@ jobs:
       - name: Coverage gate (phase-graduated)
         run: |
           python tests/tools/coverage_gate.py
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: coverage-xml
           path: coverage.xml
@@ -113,9 +113,9 @@ jobs:
         with:
           python-version: "3.14"
           cache: pip
-        # Install only our declared runtime deps — not HA or phcc, whose
+        # Install only our declared runtime deps — not HA or pytest-homeassistant, whose
         # transitive dep trees are their maintainers' responsibility to audit.
-      - run: pip install "karcher-home==0.5.1" "aiohttp>=3.9,<4" pip-audit
+      - run: pip install "karcher-home==0.5.1" "aiohttp>=3.14.5,<4" pip-audit
       - name: pip-audit
         # Gating: we either believe the signal or we delete the job.
         # `|| true` was the worst of both worlds.
@@ -137,8 +137,8 @@ jobs:
         # same way) and to avoid a third-party Action's own trust surface.
         run: |
           curl -sSL -o gitleaks.tar.gz \
-            https://github.com/gitleaks/gitleaks/releases/download/v8.30.0/gitleaks_8.30.0_linux_x64.tar.gz
-          echo "79a3ab579b53f71efd634f3aaf7e04a0fa0cf206b7ed434638d1547a2470a66e  gitleaks.tar.gz" | sha256sum -c -
+            https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tar.gz" | sha256sum -c -
           tar -xzf gitleaks.tar.gz gitleaks
           sudo mv gitleaks /usr/local/bin/gitleaks
       - name: gitleaks (full-history secret scan)
@@ -160,7 +160,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: "20"
+          node-version: "26"
           cache: npm
       - run: npm ci
       - run: npm run lint

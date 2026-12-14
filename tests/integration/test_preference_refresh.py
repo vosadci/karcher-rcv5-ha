@@ -7,7 +7,7 @@ from typing import Any
 
 from custom_components.karcher_home_robots.const import DOMAIN
 from homeassistant.core import HomeAssistant
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 from tests.conftest import ENTRY_DATA, TEST_DEVICE, FakeAdapter, make_props, patch_adapter
 
 

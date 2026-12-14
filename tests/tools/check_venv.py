@@ -5,20 +5,21 @@ Compares the currently active Python environment's installed package
 versions against the constraints in pyproject.toml — [project.dependencies]
 plus the `test` and `dev` optional-dependency groups (the set `make install`
 / `pip install -e '.[test,dev]'` installs). A long-lived local venv can drift
-out of sync with a pin bump (e.g. a dependabot phcc bump) without anyone
-noticing, since nothing re-installs it automatically; this catches that
+out of sync with a pin bump (e.g. a dependabot pytest-homeassistant bump) without
+anyone noticing, since nothing re-installs it automatically; this catches that
 before it produces a local test result that disagrees with CI.
 
-Also refuses a pre-release Home Assistant. `pytest-homeassistant-custom-component`
-pins HA exactly, so the phcc version silently selects the HA release channel and
-most phcc releases pin a beta. This integration ships to users on stable HA;
-testing against a beta means green here while the real target is untested.
-Dependabot cannot see the distinction, which is how pyproject.toml once came to
-require `homeassistant==2026.9.0b0` (phcc 0.13.358, PR #143).
+Also refuses a pre-release Home Assistant. `pytest-homeassistant` pins HA
+exactly (its version is the HA version), and HA core publishes betas under the
+same name. This integration ships to users on stable HA; testing against a beta
+means green here while the real target is untested. Dependabot cannot see the
+distinction, which is how pyproject.toml once came to require
+`homeassistant==2026.9.0b0` (via the old pytest-homeassistant-custom-component
+0.13.358, PR #143).
 
 The drift half is local-only — CI installs fresh from pyproject.toml, so it
 cannot drift (see .claude/CLAUDE.md, "Python interpreter"). The HA-channel half
-is the reason this script also runs in CI: there, a beta-pinned phcc bump is
+is the reason this script also runs in CI: there, a beta-pinned bump is
 exactly what it catches.
 
 Unlike the other tests/tools/check_*.py scripts, this one is not
@@ -69,7 +70,7 @@ def _check(req: Requirement) -> str | None:
 def _check_ha_channel() -> str | None:
     """Reject a pre-release Home Assistant.
 
-    HA is not one of our declared dependencies — phcc drags it in with an exact
+    HA is not one of our declared dependencies — pytest-homeassistant drags it in with an exact
     pin — so a missing install is not this check's business and passes quietly.
     """
     try:
@@ -85,8 +86,8 @@ def _check_ha_channel() -> str | None:
     return (
         f"homeassistant: {installed} is a PRE-RELEASE. This integration ships to users "
         "on stable HA and must never be tested against a beta. The HA version is chosen "
-        "by the pytest-homeassistant-custom-component pin in pyproject.toml, not "
-        "directly — move that pin to a phcc release whose HA is stable."
+        "by the pytest-homeassistant pin in pyproject.toml, not directly — "
+        "move that pin to a stable release."
     )
 
 
@@ -107,7 +108,7 @@ def main() -> int:
         )
     if channel is not None:
         print(
-            "\nFix the pytest-homeassistant-custom-component pin in pyproject.toml, "
+            "\nFix the pytest-homeassistant pin in pyproject.toml, "
             "then reinstall. Do not reinstall first.",
             file=sys.stderr,
         )
