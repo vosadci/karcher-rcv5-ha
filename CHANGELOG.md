@@ -64,7 +64,7 @@ a CI gate (ADR-0004).
 
 ### Changed
 - Lovelace card: zone hints name the actual button ("tap Clean area") instead of "press Start".
-- Minimum Home Assistant version is now 2026.10.0.
+- Minimum Home Assistant version is now 2026.12.0.
 - Devices now show their actual model instead of always reporting "RCV5", and every model
   gets the full entity set with a published support level saying how much evidence backs it.
   The README lists RCV 5, RCV 3, RCV 2, RCF 3, RVC 3, RVF 7 and RVM 4 with their product IDs.
@@ -86,6 +86,10 @@ a CI gate (ADR-0004).
   longer blames an unrecognized robot model — those now set up normally.
 
 ### Fixed
+- Lovelace card editor: the card height field and the labels on the debug and Home Assistant
+  look switches are back on recent Home Assistant versions.
+- Setup no longer fails on Home Assistant installs that lack numpy; the integration now
+  declares it, so Home Assistant installs it.
 - Robot status now names 51 more fault and status codes the Kärcher app knows — emptying
   station, wash station, sensors, wheels, rollers, map creation — instead of showing "unknown".
 - Setup no longer fails on Home Assistant 2026.11 with "cannot import name

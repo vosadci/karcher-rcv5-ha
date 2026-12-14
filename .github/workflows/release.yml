@@ -73,20 +73,20 @@ jobs:
       - name: Set up Python for SBOM
         uses: actions/setup-python@v7
         with:
-          python-version: "3.13"
+          python-version: "3.14"
 
       - name: Generate SBOM (CycloneDX JSON)
         env:
           TAG_NAME: ${{ steps.tag.outputs.name }}
         run: |
           pip install -e '.[test,dev]'
-          pip install cyclonedx-bom
+          pip install "cyclonedx-bom>=9.0.2,<10"
           cyclonedx-py environment \
             --output-format json \
             --outfile "karcher_home_robots-${TAG_NAME}-sbom.cdx.json"
 
       - name: Create release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.tag.outputs.name }}
           name: ${{ steps.tag.outputs.name }}

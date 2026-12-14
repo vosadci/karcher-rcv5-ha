@@ -12,7 +12,7 @@ from custom_components.karcher_home_robots.const import DOMAIN
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 from tests.conftest import ENTRY_DATA, TEST_DEVICE, TEST_ROOMS, FakeAdapter, patch_adapter
 
 

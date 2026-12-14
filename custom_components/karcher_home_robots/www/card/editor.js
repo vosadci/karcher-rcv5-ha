@@ -1,27 +1,40 @@
 import { LitElement, html } from "../lit-core.js";
 import { tr, setLang } from "./i18n.js";
-import { nextEditorConfig, deriveCompanions, _EDITOR_COMPANIONS } from "./derive.js";
-import { _EDITOR_CSS } from "./styles.js";
-import { isHaStyle } from "./constants.js";
+import { editorFormData, configFromEditorForm, _EDITOR_COMPANIONS } from "./derive.js";
 
-// Stable per-domain arrays for ha-entity-picker's `includeDomains` so a re-render
-// passes the same reference (a fresh `[domain]` each time would force the picker
-// to re-filter its list every hass tick).
-const _DOMAIN_ARRAYS = {};
-function _domainArr(domain) {
-  if (!domain) return undefined;
-  if (!_DOMAIN_ARRAYS[domain]) _DOMAIN_ARRAYS[domain] = [domain];
-  return _DOMAIN_ARRAYS[domain];
-}
+// The editor renders one <ha-form> so HA owns every control. HA removed the
+// internal elements it used to hand-build (ha-textfield, ha-formfield), which
+// left an input-less height field and unlabelled toggles.
+
+const _entity = (name, domain, required = false) => ({
+  name, required, selector: { entity: { domain } },
+});
+
+const _SCHEMA = [
+  _entity("vacuum_entity", "vacuum", true),
+  { name: "card_height", selector: { number: { min: 320, mode: "box" } } },
+  { name: "show_debug", selector: { boolean: {} } },
+  { name: "ha_look", selector: { boolean: {} } },
+  {
+    name: "advanced", type: "expandable", flatten: true,
+    schema: _EDITOR_COMPANIONS.map(({ key, domain }) => _entity(key, domain)),
+  },
+];
+
+const _LABELS = {
+  vacuum_entity: "Vacuum entity",
+  card_height: "Card height (px)",
+  show_debug: "Show debug info footer (version, state, map)",
+  ha_look: "Use the Home Assistant look (theme colours and fonts)",
+  advanced: "Advanced — entity overrides",
+  ...Object.fromEntries(_EDITOR_COMPANIONS.map(({ key, label }) => [key, label])),
+};
 
 class KarcherVacuumCardEditor extends LitElement {
   static properties = {
     hass: { attribute: false },
     _config: { state: true },
   };
-
-  // CSS as a <style> tag, not `static styles` — same constraint as the card
-  // shell (a plain-string `static styles` throws a TypeError via adoptStyles).
 
   constructor() {
     super();
@@ -34,99 +47,29 @@ class KarcherVacuumCardEditor extends LitElement {
     this._config = { ...config };
   }
 
-  _emitConfig() {
+  _computeLabel = (schema) => (_LABELS[schema.name] ? tr(_LABELS[schema.name]) : "");
+
+  _computeHelper = (schema) =>
+    (schema.name === "card_height" ? tr("Auto (fills Panel view)") : undefined);
+
+  _onFormChange(e) {
+    this._config = configFromEditorForm(this._config, e.detail.value);
     this.dispatchEvent(new CustomEvent("config-changed", {
       detail: { config: this._config }, bubbles: true, composed: true,
     }));
   }
 
-  _onPickerChange(configKey, e) {
-    this._config = nextEditorConfig(this._config, configKey, e.detail.value);
-    this._emitConfig();
-  }
-
-  // Fixed card height (px). Blank → omit it so the card fills the height in
-  // Panel view and falls back to its CSS floor in masonry.
-  _onHeightChange(e) {
-    const raw = e.target.value;
-    const n = parseInt(raw, 10);
-    const next = { ...this._config };
-    if (raw === "" || isNaN(n) || n <= 0) delete next.card_height;
-    else next.card_height = n;
-    this._config = next;
-    this._emitConfig();
-  }
-
-  // Opt-in debug footer. Set when on, deleted when off so the config stays clean.
-  _onDebugToggle(e) {
-    const next = { ...this._config };
-    if (e.target.checked) next.show_debug = true;
-    else delete next.show_debug;
-    this._config = next;
-    this._emitConfig();
-  }
-
-  // Opt-in stock Home Assistant look. Set when on, deleted when off.
-  _onStyleToggle(e) {
-    const next = { ...this._config };
-    if (e.target.checked) next.card_style = "ha";
-    else delete next.card_style;
-    this._config = next;
-    this._emitConfig();
-  }
-
-  _picker(configKey, domain, label, required = false) {
-    const derived = deriveCompanions(this._config.vacuum_entity);
-    const value = this._config[configKey] || derived[configKey] || "";
-    return html`
-      <div class="field">
-        <label class=${required ? "required" : ""}>${label}</label>
-        <ha-entity-picker
-          allow-custom-entity
-          .hass=${this.hass}
-          .value=${value}
-          .includeDomains=${_domainArr(domain)}
-          @value-changed=${(e) => this._onPickerChange(configKey, e)}
-        ></ha-entity-picker>
-      </div>`;
-  }
-
   render() {
     setLang(this.hass);
     return html`
-      <style>${_EDITOR_CSS}</style>
-      ${this._picker("vacuum_entity", "vacuum", tr("Vacuum entity"), true)}
-      <div class="field">
-        <label>${tr("Card height (px)")}</label>
-        <ha-textfield type="number" min="320" inputmode="numeric"
-          placeholder=${tr("Auto (fills Panel view)")}
-          .value=${this._config.card_height != null ? String(this._config.card_height) : ""}
-          @change=${(e) => this._onHeightChange(e)}
-        ></ha-textfield>
-      </div>
-      <div class="field">
-        <ha-formfield label=${tr("Show debug info footer (version, state, map)")}>
-          <ha-switch
-            .checked=${!!this._config.show_debug}
-            @change=${(e) => this._onDebugToggle(e)}
-          ></ha-switch>
-        </ha-formfield>
-      </div>
-      <div class="field">
-        <ha-formfield label=${tr("Use the Home Assistant look (theme colours and fonts)")}>
-          <ha-switch
-            .checked=${isHaStyle(this._config)}
-            @change=${(e) => this._onStyleToggle(e)}
-          ></ha-switch>
-        </ha-formfield>
-      </div>
-      <details>
-        <summary>${tr("Advanced — entity overrides")}</summary>
-        <div class="advanced">
-          ${_EDITOR_COMPANIONS.map(({ key, label, domain }) =>
-            this._picker(key, domain, tr(label)))}
-        </div>
-      </details>`;
+      <ha-form
+        .hass=${this.hass}
+        .data=${editorFormData(this._config)}
+        .schema=${_SCHEMA}
+        .computeLabel=${this._computeLabel}
+        .computeHelper=${this._computeHelper}
+        @value-changed=${(e) => this._onFormChange(e)}
+      ></ha-form>`;
   }
 }
 

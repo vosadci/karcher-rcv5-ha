@@ -26,13 +26,15 @@ If you want to open the PR yourself, it is four steps and touches two files.
 [`custom_components/karcher_home_robots/_model_profile.py`](custom_components/karcher_home_robots/_model_profile.py):
 
 ```python
-ModelProfile(
-    product_id="1946123509838999552",   # the real ID from diagnostics, as a decimal string
-    member_name="RVM4_COMFORT",         # a valid Python identifier, unique in the table
-    display_name="RVM 4 Comfort",       # Kärcher's spelling, shown in the device registry
-    tier=SupportTier.COMMUNITY_VERIFIED,
-    evidence="Community report of working control on this exact product ID.",
-),
+(
+    ModelProfile(
+        product_id="1946123509838999552",  # the real ID from diagnostics, as a decimal string
+        member_name="RVM4_COMFORT",  # a valid Python identifier, unique in the table
+        display_name="RVM 4 Comfort",  # Kärcher's spelling, shown in the device registry
+        tier=SupportTier.COMMUNITY_VERIFIED,
+        evidence="Community report of working control on this exact product ID.",
+    ),
+)
 ```
 
 `evidence` is one line and ends up verbatim in the README table, so write it for
@@ -225,8 +227,9 @@ without checking it is not.
 merged only after a hardware pass, because the library is the entire cloud
 protocol and its released version is three years old.
 
-`pytest-homeassistant-custom-component` pins Home Assistant with `==`, so **the
-phcc version silently chooses the HA channel.** Check every phcc bump by hand:
+`pytest-homeassistant` pins Home Assistant with `==` (its version is the HA
+version), and HA core publishes betas under the same name, so **this pin
+silently chooses the HA channel.** Check every bump by hand:
 `python tests/tools/check_venv.py` refuses a pre-release HA, and if it reports
 one, fix the pin rather than reinstalling.
 

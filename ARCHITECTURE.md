@@ -229,7 +229,7 @@ Three fast layers plus one opt-in hardware layer:
 
 - **Unit** — pure functions, no HA, no I/O. Covers state derivation, exception mapping, parsing.
 - **Contract** — adapter against fake broker + fake REST server. Covers subscribe, push decode, command encode, reconnect, timeout, region routing.
-- **Integration** — full HA loop via `pytest-homeassistant-custom-component`. Covers entity states, config flow, reauth, diagnostics, migration, offline semantics.
+- **Integration** — full HA loop via `pytest-homeassistant`. Covers entity states, config flow, reauth, diagnostics, migration, offline semantics.
 - **HIL** — opt-in, not CI-blocking, expected before a release tag.
 
 Coverage gates (CI): lines ≥ 85%, branches ≥ 80%. Adapter and `derive_vacuum_state` held at 100%.
@@ -291,7 +291,7 @@ Reconnect-from-snapshot: when a config entry carries a complete snapshot (both U
 
 ## HA constraints
 
-- Minimum HA version: 2026.10.0
+- Minimum HA version: 2026.12.0
 - Python 3.14+ — required at *parse time*: the codebase uses PEP 758 bare except tuples (`except KeyError, TypeError:`), which are a SyntaxError on ≤ 3.13. Tooling running older interpreters cannot even import the package.
 - Battery is a separate `SensorEntity` (removed from `VacuumEntity` in HA 2026.8)
 - `quality_scale: silver` (diagnostics landed in Phase 4)

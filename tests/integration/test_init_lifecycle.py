@@ -27,7 +27,7 @@ from custom_components.karcher_home_robots.map_data import MapGrid, MapSnapshot
 from homeassistant.config_entries import ConfigEntryDisabler, ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 from tests.conftest import (
     ENTRY_DATA,
     TEST_ROOMS,

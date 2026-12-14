@@ -11,7 +11,7 @@ version = "0.1.0"
 description = "Home Assistant custom integration for the Kärcher RCV5 robot vacuum."
 readme = "README.md"
 requires-python = ">=3.14"
-license = { text = "MIT" }
+license = "MIT"
 authors = [
   { name = "Victor Osadci" },
 ]
@@ -20,7 +20,6 @@ classifiers = [
   "Development Status :: 3 - Alpha",
   "Framework :: AsyncIO",
   "Intended Audience :: End Users/Desktop",
-  "License :: OSI Approved :: MIT License",
   "Operating System :: OS Independent",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3.14",
@@ -41,28 +40,38 @@ dependencies = [
   # aiohttp is a transitive dep of karcher-home; we pin it here because
   # we also import it directly for HA-side helpers. Floor tracks whatever
   # aiohttp the current stable HA pin below requires exactly.
-  "aiohttp>=3.14.4,<4",
+  "aiohttp>=3.14.5,<4",
+  # map_render.py imports numpy at load time, and HA core does not require it
+  # (only its Docker image happens to ship it). A range, not an exact pin: HA
+  # installs requirements under its package_constraints.txt, which picks the
+  # version; an exact pin here would conflict the day HA moves numpy.
+  "numpy>=2.3.2,<3",
 ]
 
 [project.optional-dependencies]
 test = [
-  # pytest ecosystem: exact versions are owned by phcc; don't add competing pins.
-  # Cap to a single patch: phcc pins HA exactly (`homeassistant==X`), so the
-  # phcc version *is* the choice of HA release channel — and most phcc releases
-  # pin an HA beta (bN). 0.13.371 is the release that pins the latest stable HA
-  # (2026.10.0); earlier releases may pin an HA beta and must never be used.
-  # NEVER pin a phcc release whose HA is a pre-release. Dependabot cannot see
-  # the difference, so check by hand on every bump PR:
-  #   curl -s https://pypi.org/pypi/pytest-homeassistant-custom-component/<v>/json \
-  #     | python -c "import json,sys; print([x for x in json.load(sys.stdin)['info']['requires_dist'] if x.startswith('homeassistant')])"
-  # tests/tools/check_venv.py fails on a pre-release HA and runs in CI, so a
-  # beta-pinned bump PR goes red rather than merging quietly.
-  # Bump both bounds together (this one and aiohttp above) to advance to
-  # the next stable HA.
-  "pytest-homeassistant-custom-component>=0.13.375,<0.13.376",
+  # pytest ecosystem: exact versions are owned by pytest-homeassistant; don't
+  # add competing pins. HA core publishes it in lockstep with HA, pinning
+  # `homeassistant==<its own version>`, so this pin *is* the tested HA version.
+  # It replaces pytest-homeassistant-custom-component, which stopped at HA
+  # 2026.10.4. Pin exactly, and only to a stable release: betas (2026.12.0bN)
+  # are published under the same name. tests/tools/check_venv.py fails on a
+  # pre-release HA and runs in CI, so a beta pin goes red rather than merging.
+  # Bump together with the aiohttp floor above, which tracks this HA's exact
+  # aiohttp pin.
+  "pytest-homeassistant==2026.12.2",
+  # map_render.py imports numpy. HA's Docker image ships it (its Dockerfile
+  # installs requirements_all.txt), but neither HA's package nor
+  # pytest-homeassistant installs it (phcc used to). Match HA's
+  # homeassistant/package_constraints.txt for the pinned HA above.
+  "numpy==2.3.2",
+  # phcc also bundled these; pytest-homeassistant doesn't. `timeout` in
+  # [tool.pytest.ini_options] and the CI --cov flags need them.
+  "pytest-cov>=7.1.0,<8",
+  "pytest-timeout>=2.4.0,<3",
   "pip-audit>=2.10.1,<3",
   # Property-based tests for the pure byte parsers (decode_room_id_grid).
-  # Not a phcc dep, so pin it ourselves with an upper bound.
+  # Not a pytest-homeassistant dep, so pin it ourselves with an upper bound.
   "hypothesis>=6.170.28,<7",
 ]
 dev = [
@@ -167,14 +176,14 @@ exclude = [
 [[tool.mypy.overrides]]
 module = [
   "homeassistant.*",
-  "pytest_homeassistant_custom_component.*",
+  "pytest_homeassistant.*",
   "karcher",
   "karcher.*",
   "paho.*",
 ]
 # HA, karcher-home and paho-mqtt ship partial or no stubs; allow the
 # imports to resolve as Any here. The leak is contained as follows:
-#   - HA: typed via stubs from pytest_homeassistant_custom_component
+#   - HA: typed via stubs from pytest_homeassistant
 #     and the integration's own usage; mypy still catches misuse.
 #   - karcher: imported only in `adapter.py`; client is typed as Any
 #     (no py.typed upstream). Private-API access is allowlisted in
@@ -202,7 +211,11 @@ disallow_untyped_defs = false
 minversion = "8.0"
 testpaths = ["tests"]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 addopts = [
+  # pytest-homeassistant README: HA installs its httpx alias before respx loads.
+  "-p",
+  "no:respx",
   "-ra",
   "--strict-markers",
   "--strict-config",
@@ -211,12 +224,15 @@ addopts = [
 markers = [
   "unit: pure unit tests, no HA, no I/O",
   "contract: adapter against fakes",
-  "integration: HA-loop tests via pytest-homeassistant-custom-component",
+  "integration: HA-loop tests via pytest-homeassistant",
   "hardware: opt-in tests against live device (not run in CI)",
 ]
 filterwarnings = [
   "error",
-  "ignore::DeprecationWarning:pytest_homeassistant_custom_component.*",
+  "ignore::DeprecationWarning:pytest_homeassistant.*",
+  # HA's own code, silenced the same way in HA core's pyproject.toml.
+  "ignore:Inheritance class HomeAssistantApplication from web.Application is discouraged:DeprecationWarning",
+  "ignore:'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16:DeprecationWarning:(backoff._decorator|backoff._async)",
   # Hypothesis's own threadlocal Random can be GC'd before register_random's
   # weakref check runs (upstream GC-timing quirk, unrelated to our tests).
   "ignore:It looks like .register_random. was passed an object:hypothesis.errors.HypothesisWarning",
