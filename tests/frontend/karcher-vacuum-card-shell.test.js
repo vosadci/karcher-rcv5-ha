@@ -1042,6 +1042,14 @@ describe("KarcherVacuumCard shell (flipped to LitElement)", () => {
     expect(el._hasNudged).toBe(false);
   });
 
+  it("shows an ha-alert warning when the vacuum entity is missing", async () => {
+    const el = await mountCard({ vacuum_entity: "vacuum.gone" });
+    const alert = el.renderRoot.querySelector("ha-card > ha-alert");
+    expect(alert.getAttribute("alert-type")).toBe("warning");
+    expect(alert.textContent).toContain("vacuum.gone");
+    expect(el.renderRoot.querySelector("hui-warning")).toBeNull();
+  });
+
   it("omits the debug footer unless show_debug is set", async () => {
     const el = await mountCard();
     expect(el.renderRoot.querySelector(".rcv-debug")).toBeFalsy();
@@ -1051,7 +1059,7 @@ describe("KarcherVacuumCard shell (flipped to LitElement)", () => {
     const el = await mountCard({ vacuum_entity: "vacuum.rcv5", show_debug: true });
     const footer = el.renderRoot.querySelector(".rcv-debug");
     expect(footer).toBeTruthy();
-    expect(footer.textContent).toContain("1.38.9");
+    expect(footer.textContent).toContain("1.38.10");
   });
 
   it("keeps the classic look by default: no style-ha class, map-mode floats inside the map", async () => {

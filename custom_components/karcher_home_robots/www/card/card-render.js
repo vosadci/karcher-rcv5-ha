@@ -10,7 +10,7 @@ export function renderCard(el) {
     const v = el._view;
     if (v.notFound) {
       return html`
-        <ha-card><hui-warning>${tr("Entity not available")}: ${v.vacuumEntity}</hui-warning></ha-card>`;
+        <ha-card><ha-alert alert-type="warning">${tr("Entity not available")}: ${v.vacuumEntity}</ha-alert></ha-card>`;
     }
     // Two derived axes over the unchanged tri-state cardMode: the floating map
     // control reads Rooms|Zone (Zone ⟺ Area), the sheet reads Standard|Customise.
