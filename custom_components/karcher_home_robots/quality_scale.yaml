@@ -3,11 +3,11 @@ rules:
   # Bronze
   # ---------------------------------------------------------------------------
   action-setup:
-    status: done
-    comment: Vacuum platform registers start/pause/stop/return_to_base/locate/send_command via StateVacuumEntity; no custom action registration needed.
+    status: todo
+    comment: set_room_preference / set_room_selection / refresh_preferences are registered from async_setup_entry (__init__.py); the rule requires async_setup.
   appropriate-polling:
     status: done
-    comment: Coordinator polls every 30 s with MQTT push as primary; REST poll is fallback only.
+    comment: MQTT push is primary; the coordinator polls every POLL_INTERVAL_SECONDS (30 s) as a fallback.
   brands:
     status: done
     comment: brand/icon.png present in-package; served natively by HA ≥ 2026.3 (P0-12, P4-10).
@@ -25,7 +25,10 @@ rules:
     comment: karcher-home==0.5.1 exact pin in both pyproject.toml and manifest.json requirements.
   docs-actions:
     status: done
-    comment: Vacuum actions (start, pause, stop, return_to_base, locate, send_command) documented in README.md.
+    comment: README.md §Entities documents the three integration services alongside the standard vacuum actions.
+  docs-conditions:
+    status: exempt
+    comment: The integration provides no conditions.
   docs-high-level-description:
     status: done
     comment: README.md has a plain-language description of what the integration does.
@@ -33,8 +36,11 @@ rules:
     status: done
     comment: README.md §Installation covers HACS and manual paths.
   docs-removal-instructions:
-    status: done
-    comment: README.md §Removal documents how to delete the integration and clean up.
+    status: todo
+    comment: README.md has no removal section yet.
+  docs-triggers:
+    status: exempt
+    comment: The integration provides no triggers.
   entity-event-setup:
     status: done
     comment: Coordinator subscribed to MQTT push in coordinator.async_setup(); entities use async_write_ha_state via DataUpdateCoordinator listener.
@@ -61,8 +67,8 @@ rules:
   # Silver
   # ---------------------------------------------------------------------------
   action-exceptions:
-    status: done
-    comment: async_set_fan_speed, async_select_option on all select entities raise ServiceValidationError on invalid input; send_command passes through ClientError hierarchy.
+    status: todo
+    comment: User errors raise ServiceValidationError, but cloud failures in coordinator.async_send_command propagate as ClientError, not HomeAssistantError.
   config-entry-unloading:
     status: done
     comment: async_unload_entry unloads platforms, calls coordinator.async_shutdown(), adapter.close().
@@ -79,17 +85,17 @@ rules:
     status: done
     comment: "@vosadci listed in manifest.json codeowners and .github/CODEOWNERS."
   log-when-unavailable:
-    status: done
-    comment: Coordinator logs at WARNING on first unavailability transition (FR-OF-8, _handle_outage_start).
+    status: todo
+    comment: _outage.py logs loss and recovery at WARNING and logs every failure at INFO for the first 5 min; the rule wants one INFO line each way.
   parallel-updates:
     status: done
-    comment: PARALLEL_UPDATES set on all platform modules (vacuum=1, sensor=0, binary_sensor=0, select=1, image=0).
+    comment: PARALLEL_UPDATES set in every platform module (0 for read-only platforms, 1 for command platforms).
   reauthentication-flow:
     status: done
     comment: Reauth flow collects password only; silent reauth with backoff (FR-A-8, FR-A-8a, FR-A-8b) in adapter.py.
   test-coverage:
-    status: done
-    comment: Phase-graduated gate in coverage_gate.py; 70% line / 60% branch floor enforced at Phase 3 exit.
+    status: todo
+    comment: Rule needs >95% in every module; __init__.py (88.6%) and vacuum.py (88.9%) fall short as of 2026-12-21.
 
   # ---------------------------------------------------------------------------
   # Gold
@@ -107,17 +113,17 @@ rules:
     status: exempt
     comment: No LAN discovery; network address of the device is irrelevant to the integration.
   docs-data-update:
-    status: done
-    comment: README.md §Architecture documents push-first / poll-fallback update model.
+    status: todo
+    comment: README.md mentions MQTT push but not the 30 s poll fallback.
   docs-examples:
-    status: done
-    comment: README.md §Automations has examples (start clean on schedule, notify on error).
+    status: todo
+    comment: README.md has no automation examples beyond the Live Activity blueprint.
   docs-known-limitations:
     status: done
-    comment: README.md §Known limitations lists cloud-only, single-device-per-entry, no map image until Phase 5.
+    comment: README.md §Known Limitations covers cloud-only, one robot per entry, map after first clean, 2.4 GHz, schedules, no-go zones.
   docs-supported-devices:
     status: done
-    comment: README.md §Supported devices lists RCV5 / RCV5 S.
+    comment: README.md §Supported Models lists each model with its support tier (generated from _model_profile.py).
   docs-supported-functions:
     status: done
     comment: README.md §Entities and actions table lists all entities and services.
@@ -125,11 +131,11 @@ rules:
     status: done
     comment: README.md §Troubleshooting covers reauth, offline robot, CA rotation.
   docs-use-cases:
-    status: done
-    comment: README.md §Use cases covers room cleaning via Apple Home and schedule automations.
+    status: todo
+    comment: README.md has no use-cases section.
   dynamic-devices:
     status: exempt
-    comment: One RCV5 per config entry by design; no dynamic device addition at runtime.
+    comment: One robot per config entry by design; no devices are added at runtime.
   entity-category:
     status: done
     comment: cleaning_area and cleaning_time sensors have EntityCategory.DIAGNOSTIC.
@@ -138,16 +144,16 @@ rules:
     comment: Battery → SensorDeviceClass.BATTERY, error → BinarySensorDeviceClass.PROBLEM, area/time have correct device classes.
   entity-disabled-by-default:
     status: done
-    comment: Water-level select has entity_registry_enabled_default=False.
+    comment: The manual drive buttons have entity_registry_enabled_default=False.
   entity-translations:
     status: done
     comment: strings.json / translations/en.json populated with all entity names and states.
   exception-translations:
-    status: done
-    comment: Translatable error strings for reauth and config-flow errors in strings.json.
-  icon-translations:
     status: todo
-    comment: icons.json with entity-state icons not yet added; deferred to post-Phase-4 cleanup.
+    comment: strings.json has no exceptions block; raised errors use plain f-strings.
+  icon-translations:
+    status: done
+    comment: icons.json provides icons for entities without a device class.
   reconfiguration-flow:
     status: todo
     comment: Reconfigure flow (change region/credentials without re-adding) not yet implemented; deferred post-Silver.
@@ -156,7 +162,7 @@ rules:
     comment: Cloud outage repair issue (FR-OF-6/7, P4-11) and migration failure repair issue (FR-MG-5a, P4-2) implemented.
   stale-devices:
     status: exempt
-    comment: One fixed device per config entry; stale-device cleanup is not applicable.
+    comment: One fixed robot per config entry; no stale devices can arise.
 
   # ---------------------------------------------------------------------------
   # Platinum
