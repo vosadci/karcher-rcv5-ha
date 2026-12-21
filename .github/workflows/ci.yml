@@ -213,6 +213,18 @@ jobs:
           fi
           echo "VERSION bumped: $before -> $after"
 
+  hacs:
+    name: HACS validation
+    runs-on: ubuntu-24.04
+    steps:
+      # The catalog (hacs/default) wants a passing run with no ignored checks.
+      # Every hacs/action tag runs the ghcr.io/hacs/action:main image, so a
+      # tag pin would only look like one.
+      - uses: hacs/action@main
+        with:
+          category: integration
+          comment: false
+
   hassfest:
     name: Hassfest
     runs-on: ubuntu-24.04
