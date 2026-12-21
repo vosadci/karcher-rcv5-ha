@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Kärcher Home Robots — Regio",
-        "description": "Selecteer de regio die overeenkomt met je Kärcher Home-account. Dit bepaalt het cloud-eindpunt en kan na de installatie niet meer worden gewijzigd.",
+        "description": "Selecteer de regio die overeenkomt met je Kärcher Home-account. Dit bepaalt het cloud-eindpunt. Je kunt dit later wijzigen via Opnieuw configureren.",
         "data": {
           "region": "Regio"
         }
@@ -29,6 +29,15 @@
         "data": {
           "password": "Wachtwoord"
         }
+      },
+      "reconfigure": {
+        "title": "Kärcher Home Robots — Opnieuw configureren",
+        "description": "Wijzig de regio of het account waarmee deze robot inlogt. De robot zelf blijft dezelfde.",
+        "data": {
+          "region": "Regio",
+          "email": "E-mail",
+          "password": "Wachtwoord"
+        }
       }
     },
     "error": {
@@ -36,12 +45,15 @@
       "cannot_connect": "Kan geen verbinding maken met de Kärcher-cloud. Controleer je netwerk en probeer het opnieuw.",
       "no_devices": "Geen robots gevonden voor dit account. Controleer of de robot in de Kärcher Home-app is geregistreerd.",
       "malformed_device": "De Kärcher-cloud gaf een apparaat terug dat deze integratie niet kon lezen, waardoor de installatie voor alle robots op het account wordt geblokkeerd. Een onbekend robotmodel is niet de oorzaak — die worden gewoon geïnstalleerd. Meld dit op GitHub.",
-      "unknown": "Er is een onverwachte fout opgetreden. Controleer de Home Assistant-logboeken voor meer informatie."
+      "unknown": "Er is een onverwachte fout opgetreden. Controleer de Home Assistant-logboeken voor meer informatie.",
+      "robot_not_on_account": "Deze robot staat niet op dat account. Gebruik het account waarop de robot in de Kärcher Home-app is geregistreerd.",
+      "region_shared_account": "Andere robots gebruiken dit account, dus de regio kan niet voor één robot worden gewijzigd. Verwijder eerst de andere robots of behoud de huidige regio."
     },
     "abort": {
       "already_configured": "Deze robot is al geconfigureerd.",
       "device_not_found": "Het geselecteerde apparaat kon niet worden gevonden. Start de configuratie opnieuw.",
-      "reauth_successful": "Opnieuw aanmelden is gelukt."
+      "reauth_successful": "Opnieuw aanmelden is gelukt.",
+      "reconfigure_successful": "Opnieuw configureren is gelukt."
     }
   },
   "entity": {

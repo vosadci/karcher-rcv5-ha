@@ -61,6 +61,7 @@ a CI gate (ADR-0004).
   no YAML to edit.
 - New switches: AI recognition, carpet boost mode, carpet avoidance mode, and carpet
   display, matching the app's Privacy & Security / Carpet Settings screens.
+- Reconfigure: change a robot's region, email or password without removing it.
 
 ### Changed
 - Lovelace card: zone hints name the actual button ("tap Clean area") instead of "press Start".

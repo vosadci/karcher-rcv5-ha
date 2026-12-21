@@ -108,16 +108,16 @@ rules:
     comment: diagnostics.py implements async_get_config_entry_diagnostics with redaction (FR-D-1, FR-D-2); _REDACT covers password, token, nonce, email, sn, serial, mac, device_id.
   discovery:
     status: exempt
-    comment: RCV5 has no LAN discovery protocol; cloud-only device with no mDNS/SSDP/ZeroConf.
+    comment: The robot advertises nothing on the LAN and talks only to its cloud (maintainer-confirmed 2026-12-21), so there is nothing to discover.
   discovery-update-info:
     status: exempt
-    comment: No LAN discovery; network address of the device is irrelevant to the integration.
+    comment: No discovery, so no discovered network info to update.
   docs-data-update:
-    status: todo
-    comment: README.md mentions MQTT push but not the 30 s poll fallback.
+    status: done
+    comment: README.md §How Data Updates covers MQTT push, the 30 s poll fallback, map refresh and outages.
   docs-examples:
-    status: todo
-    comment: README.md has no automation examples beyond the Live Activity blueprint.
+    status: done
+    comment: README.md §Automation Examples has three automations (empty house, room clean, fault alert).
   docs-known-limitations:
     status: done
     comment: README.md §Known Limitations covers cloud-only, one robot per entry, map after first clean, 2.4 GHz, schedules, no-go zones.
@@ -126,16 +126,16 @@ rules:
     comment: README.md §Supported Models lists each model with its support tier (generated from _model_profile.py).
   docs-supported-functions:
     status: done
-    comment: README.md §Entities and actions table lists all entities and services.
+    comment: README.md §Entities lists entities per platform and what each does; §Supported Models says which robots have them.
   docs-troubleshooting:
     status: done
-    comment: README.md §Troubleshooting covers reauth, offline robot, CA rotation.
+    comment: README.md §Troubleshooting covers login and region, reauth, unparsable devices, unavailable entities, rooms, fan speed, map and card issues.
   docs-use-cases:
-    status: todo
-    comment: README.md has no use-cases section.
+    status: done
+    comment: README.md §Use Cases.
   dynamic-devices:
     status: exempt
-    comment: One robot per config entry by design; no devices are added at runtime.
+    comment: A single, fixed robot per config entry that lives and goes with the entry (the rule's own exemption).
   entity-category:
     status: done
     comment: cleaning_area and cleaning_time sensors have EntityCategory.DIAGNOSTIC.
@@ -149,20 +149,20 @@ rules:
     status: done
     comment: strings.json / translations/en.json populated with all entity names and states.
   exception-translations:
-    status: todo
-    comment: strings.json has no exceptions block; raised errors use plain f-strings.
+    status: done
+    comment: Every raised HA exception uses translation_domain/translation_key (English messages in strings.json); tests/unit/test_translations.py enforces it.
   icon-translations:
     status: done
     comment: icons.json provides icons for entities without a device class.
   reconfiguration-flow:
-    status: todo
-    comment: Reconfigure flow (change region/credentials without re-adding) not yet implemented; deferred post-Silver.
+    status: done
+    comment: async_step_reconfigure changes region and credentials in place; refuses an account without this robot.
   repair-issues:
     status: done
     comment: Cloud outage repair issue (FR-OF-6/7, P4-11) and migration failure repair issue (FR-MG-5a, P4-2) implemented.
   stale-devices:
     status: exempt
-    comment: One fixed robot per config entry; no stale devices can arise.
+    comment: A single, fixed robot per config entry that lives and goes with the entry (the rule's own exemption).
 
   # ---------------------------------------------------------------------------
   # Platinum

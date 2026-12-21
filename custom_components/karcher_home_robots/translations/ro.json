@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Kärcher Home Robots — Regiune",
-        "description": "Selectați regiunea care corespunde contului Kärcher Home. Aceasta determină serverul cloud și nu poate fi modificată după configurare.",
+        "description": "Selectați regiunea care corespunde contului Kärcher Home. Aceasta determină serverul cloud. O puteți modifica ulterior prin Reconfigurare.",
         "data": {
           "region": "Regiune"
         }
@@ -29,6 +29,15 @@
         "data": {
           "password": "Parolă"
         }
+      },
+      "reconfigure": {
+        "title": "Kärcher Home Robots — Reconfigurare",
+        "description": "Modificați regiunea sau contul cu care se conectează acest robot. Robotul rămâne același.",
+        "data": {
+          "region": "Regiune",
+          "email": "E-mail",
+          "password": "Parolă"
+        }
       }
     },
     "error": {
@@ -36,12 +45,15 @@
       "cannot_connect": "Conectarea la cloudul Kärcher a eșuat. Verificați rețeaua și încercați din nou.",
       "no_devices": "Nu s-au găsit roboți pe acest cont. Asigurați-vă că robotul este înregistrat în aplicația Kärcher Home.",
       "malformed_device": "Cloudul Kärcher a returnat un dispozitiv pe care această integrare nu l-a putut citi, ceea ce blochează configurarea tuturor roboților din cont. Un model de robot necunoscut nu este cauza — acelea se configurează normal. Vă rugăm să raportați acest lucru pe GitHub.",
-      "unknown": "A apărut o eroare neașteptată. Consultați jurnalele Home Assistant pentru detalii."
+      "unknown": "A apărut o eroare neașteptată. Consultați jurnalele Home Assistant pentru detalii.",
+      "robot_not_on_account": "Acest robot nu se află în acel cont. Folosiți contul în care robotul este înregistrat în aplicația Kärcher Home.",
+      "region_shared_account": "Alți roboți folosesc acest cont, deci regiunea sa nu poate fi modificată pentru un singur robot. Eliminați mai întâi ceilalți roboți sau păstrați regiunea actuală."
     },
     "abort": {
       "already_configured": "Acest robot este deja configurat.",
       "device_not_found": "Dispozitivul selectat nu a putut fi găsit. Reluați procesul de configurare.",
-      "reauth_successful": "Reautentificarea a reușit."
+      "reauth_successful": "Reautentificarea a reușit.",
+      "reconfigure_successful": "Reconfigurarea a reușit."
     }
   },
   "entity": {

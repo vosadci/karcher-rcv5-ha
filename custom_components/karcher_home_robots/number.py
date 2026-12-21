@@ -9,6 +9,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
+from .const import DOMAIN
 from .coordinator import KarcherCoordinator
 from .entity import KarcherEntity, add_room_entities
 
@@ -76,11 +77,18 @@ class KarcherRoomOrderNumber(KarcherEntity, NumberEntity):
         new_pos = int(value) - 1  # 0-based index
         prefs = self.coordinator.room_preferences
         if not prefs:
-            raise ServiceValidationError("Room preferences not loaded yet")
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="preferences_not_loaded",
+            )
 
         current = self.coordinator.preference_for_id(self._room_id)
         if current is None:
-            raise ServiceValidationError(f"Room {self._room_id} not in preference list")
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="room_not_in_preferences",
+                translation_placeholders={"room_id": str(self._room_id)},
+            )
 
         ordered = list(prefs)
         new_pos = max(0, min(new_pos, len(ordered) - 1))

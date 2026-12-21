@@ -19,6 +19,7 @@ from .const import (
     CLEANING_MODE_MOP,
     CLEANING_MODE_VACUUM,
     CLEANING_MODE_VACUUM_AND_MOP,
+    DOMAIN,
     POWER_TO_WIND,
     WIND_TO_POWER,
 )
@@ -141,7 +142,11 @@ class KarcherRoomSelect(KarcherEntity, SelectEntity):
         else:
             room_id = self._name_to_id().get(option)
             if room_id is None:
-                raise ServiceValidationError(f"Room {option!r} not found in room list")
+                raise ServiceValidationError(
+                    translation_domain=DOMAIN,
+                    translation_key="unknown_room",
+                    translation_placeholders={"room": option},
+                )
             self.coordinator.set_selected_room_id(room_id)
         self.async_write_ha_state()
 
@@ -201,10 +206,16 @@ class KarcherCleaningModeSelect(KarcherEntity, SelectEntity):
     async def async_select_option(self, option: str) -> None:
         value = _CLEANING_MODE_TO_VALUE.get(option)
         if value is None:
-            raise ServiceValidationError(f"Unknown cleaning mode {option!r}")
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="unknown_cleaning_mode",
+                translation_placeholders={"option": option},
+            )
         if not _mop_attached(self._data) and option in _MOP_OPTIONS:
             raise ServiceValidationError(
-                f"Mop attachment not present; cannot select mode {option!r}"
+                translation_domain=DOMAIN,
+                translation_key="mop_not_attached",
+                translation_placeholders={"option": option},
             )
         await self.coordinator.async_set_property({"mode": value})
 
@@ -240,7 +251,11 @@ class KarcherWaterLevelSelect(KarcherEntity, SelectEntity):
     async def async_select_option(self, option: str) -> None:
         value = _WATER_LEVEL_TO_VALUE.get(option)
         if value is None:
-            raise ServiceValidationError(f"Unknown water level {option!r}")
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="unknown_water_level",
+                translation_placeholders={"option": option},
+            )
         await self.coordinator.async_set_property({"water": value})
 
 
@@ -280,7 +295,7 @@ class _RoomPrefSelectDesc:
     options: list[str]
     to_value: dict[str, int]
     to_label: dict[int, str]
-    error_noun: str
+    error_key: str
 
 
 class _KarcherRoomPrefSelect(KarcherEntity, SelectEntity):
@@ -323,10 +338,17 @@ class _KarcherRoomPrefSelect(KarcherEntity, SelectEntity):
         desc = self._desc
         value = desc.to_value.get(option)
         if value is None:
-            raise ServiceValidationError(f"Unknown {desc.error_noun} {option!r}")
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key=desc.error_key,
+                translation_placeholders={"option": option},
+            )
         pref = self._pref()
         if pref is None:
-            raise ServiceValidationError("Room preference not loaded yet")
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="preferences_not_loaded",
+            )
         changes: dict[str, Any] = {desc.field: value}
         await self.coordinator.async_set_room_preference(
             self._room_id, _dataclass_replace(pref, **changes)
@@ -342,7 +364,7 @@ class KarcherRoomModeSelect(_KarcherRoomPrefSelect):
         options=_ROOM_MODE_LABELS,
         to_value=_CLEANING_MODE_TO_VALUE,
         to_label=_CLEANING_MODE_TO_LABEL,
-        error_noun="cleaning mode",
+        error_key="unknown_cleaning_mode",
     )
 
 
@@ -355,7 +377,7 @@ class KarcherRoomPowerSelect(_KarcherRoomPrefSelect):
         options=list(POWER_TO_WIND),
         to_value=POWER_TO_WIND,
         to_label=WIND_TO_POWER,
-        error_noun="power level",
+        error_key="unknown_power_level",
     )
 
 
@@ -368,7 +390,7 @@ class KarcherRoomRepeatSelect(_KarcherRoomPrefSelect):
         options=_ROOM_REPEAT_LABELS,
         to_value=_REPEAT_TO_VALUE,
         to_label=_VALUE_TO_REPEAT,
-        error_noun="repeat value",
+        error_key="unknown_repeat_value",
     )
 
 
@@ -381,5 +403,5 @@ class KarcherRoomWaterSelect(_KarcherRoomPrefSelect):
         options=[WATER_LOW_LABEL, WATER_MEDIUM_LABEL, WATER_HIGH_LABEL],
         to_value=_WATER_LEVEL_TO_VALUE,
         to_label=_WATER_LEVEL_TO_LABEL,
-        error_noun="water level",
+        error_key="unknown_water_level",
     )

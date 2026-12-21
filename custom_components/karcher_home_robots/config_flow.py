@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Config flow — region → credentials → (optional) device picker → reauth."""
+"""Config flow — region → credentials → (optional) device picker; reauth; reconfigure."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import logging
 from typing import Any
 
 import probatio
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_EMAIL, CONF_PASSWORD
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.selector import (
@@ -29,6 +29,7 @@ _LOGGER = logging.getLogger(__name__)
 
 CONF_REGION = "region"
 CONF_DEVICE_ID = "device_id"
+_ENDPOINT_SNAPSHOT = "region_endpoint_snapshot"
 
 _REGION_OPTIONS: list[SelectOptionDict] = [
     SelectOptionDict(value="eu", label="Europe / Rest of World"),
@@ -54,19 +55,7 @@ class KarcherConfigFlow(ConfigFlow, domain=DOMAIN):
             self._region = user_input[CONF_REGION]
             return await self.async_step_credentials()
 
-        return self.async_show_form(
-            step_id="user",
-            data_schema=probatio.Schema(
-                {
-                    probatio.Required(CONF_REGION, default=self._region): SelectSelector(
-                        SelectSelectorConfig(
-                            options=_REGION_OPTIONS,
-                            mode=SelectSelectorMode.LIST,
-                        )
-                    ),
-                }
-            ),
-        )
+        return self.async_show_form(step_id="user", data_schema=_region_schema(self._region))
 
     async def async_step_credentials(
         self, user_input: dict[str, Any] | None = None
@@ -147,6 +136,57 @@ class KarcherConfigFlow(ConfigFlow, domain=DOMAIN):
             errors=errors,
             description_placeholders={"email": entry.data.get(CONF_EMAIL, "")},
         )
+
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Change region, email or password in place; the robot stays the same."""
+        entry = self._get_reconfigure_entry()
+        errors: dict[str, str] = {}
+
+        if user_input is not None:
+            region = user_input[CONF_REGION]
+            email = user_input[CONF_EMAIL].strip()
+            password = user_input[CONF_PASSWORD]
+            error_key = await self._reconfigure_error(entry, region, email, password)
+            if error_key is not None:
+                errors["base"] = error_key
+            else:
+                # Drop the cached endpoints: they belong to the old region, and
+                # setup would reconnect with them instead of rediscovering.
+                data = {k: v for k, v in entry.data.items() if k != _ENDPOINT_SNAPSHOT}
+                return self.async_update_reload_and_abort(
+                    entry,
+                    data={**data, CONF_REGION: region, CONF_EMAIL: email, CONF_PASSWORD: password},
+                )
+
+        return self.async_show_form(
+            step_id="reconfigure",
+            data_schema=_region_schema(entry.data[CONF_REGION]).extend(
+                _credentials_schema(entry.data[CONF_EMAIL]).schema
+            ),
+            errors=errors,
+        )
+
+    async def _reconfigure_error(
+        self, entry: ConfigEntry, region: str, email: str, password: str
+    ) -> str | None:
+        # The shared adapter is per account and keeps the region it was created
+        # with, so one robot cannot move its account to another region alone.
+        if region != entry.data[CONF_REGION] and _account_siblings(self.hass, entry):
+            return "region_shared_account"
+        if region == entry.data[CONF_REGION]:
+            # Same region: validate through the running shared session when there is
+            # one, so a second login cannot invalidate it for sibling robots.
+            error_key, devices = await _try_authenticate(self.hass, region, email, password)
+        else:
+            # The shared adapter still points at the old region; log in separately.
+            error_key, devices = await _fetch_devices_isolated(self.hass, region, email, password)
+        if error_key is not None:
+            return error_key
+        if not any(d.device_id == entry.data[CONF_DEVICE_ID] for d in devices):
+            return "robot_not_on_account"
+        return None
 
     async def _create_entry(self, device: Device) -> ConfigFlowResult:
         await self.async_set_unique_id(device.device_id)
@@ -247,10 +287,37 @@ async def _validate_credentials(
     without invalidating an already-running session for another robot on the
     same account.
     """
+    error_key, _ = await _fetch_devices_isolated(hass, region, email, password)
+    return error_key
+
+
+async def _fetch_devices_isolated(
+    hass: HomeAssistant, region: str, email: str, password: str
+) -> tuple[str | None, list[Device]]:
+    """Log in on a temporary adapter and list the account's robots, then close it."""
     adapter = KarcherAdapter(hass, AdapterConfig(region=region))
     await adapter.async_setup()
-    error_key, _ = await _login_and_get_devices(adapter, email, password)
-    return error_key
+    return await _login_and_get_devices(adapter, email, password)
+
+
+def _account_siblings(hass: HomeAssistant, entry: ConfigEntry) -> list[ConfigEntry]:
+    """Other entries on the same cloud account as *entry*."""
+    email = _normalize_email(entry.data[CONF_EMAIL])
+    return [
+        e
+        for e in hass.config_entries.async_entries(DOMAIN)
+        if e.entry_id != entry.entry_id and _normalize_email(e.data[CONF_EMAIL]) == email
+    ]
+
+
+def _region_schema(default: str) -> probatio.Schema:
+    return probatio.Schema(
+        {
+            probatio.Required(CONF_REGION, default=default): SelectSelector(
+                SelectSelectorConfig(options=_REGION_OPTIONS, mode=SelectSelectorMode.LIST)
+            ),
+        }
+    )
 
 
 def _credentials_schema(email: str = "") -> probatio.Schema:

@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Kärcher Home Robots — Region",
-        "description": "Wählen Sie die Region, die zu Ihrem Kärcher Home-Konto passt. Sie bestimmt den Cloud-Endpunkt und kann nach der Einrichtung nicht mehr geändert werden.",
+        "description": "Wählen Sie die Region, die zu Ihrem Kärcher Home-Konto passt. Sie bestimmt den Cloud-Endpunkt. Sie können sie später über „Neu konfigurieren“ ändern.",
         "data": {
           "region": "Region"
         }
@@ -29,6 +29,15 @@
         "data": {
           "password": "Passwort"
         }
+      },
+      "reconfigure": {
+        "title": "Kärcher Home Robots — Neu konfigurieren",
+        "description": "Ändern Sie die Region oder das Konto, mit dem sich dieser Roboter anmeldet. Der Roboter selbst bleibt derselbe.",
+        "data": {
+          "region": "Region",
+          "email": "E-Mail",
+          "password": "Passwort"
+        }
       }
     },
     "error": {
@@ -36,12 +45,15 @@
       "cannot_connect": "Verbindung zur Kärcher-Cloud fehlgeschlagen. Überprüfen Sie Ihr Netzwerk und versuchen Sie es erneut.",
       "no_devices": "Auf diesem Konto wurden keine Roboter gefunden. Stellen Sie sicher, dass der Roboter in der Kärcher Home-App registriert ist.",
       "malformed_device": "Die Kärcher-Cloud hat ein Gerät zurückgegeben, das diese Integration nicht lesen konnte. Dadurch wird die Einrichtung für alle Roboter des Kontos blockiert. Ein unbekanntes Robotermodell ist nicht die Ursache — solche Modelle werden normal eingerichtet. Bitte melden Sie dies auf GitHub.",
-      "unknown": "Ein unerwarteter Fehler ist aufgetreten. Weitere Informationen finden Sie in den Home Assistant-Protokollen."
+      "unknown": "Ein unerwarteter Fehler ist aufgetreten. Weitere Informationen finden Sie in den Home Assistant-Protokollen.",
+      "robot_not_on_account": "Dieser Roboter gehört nicht zu diesem Konto. Verwenden Sie das Konto, unter dem der Roboter in der Kärcher Home-App registriert ist.",
+      "region_shared_account": "Weitere Roboter nutzen dieses Konto, daher kann die Region nicht für einen einzelnen Roboter geändert werden. Entfernen Sie zuerst die anderen Roboter oder behalten Sie die aktuelle Region."
     },
     "abort": {
       "already_configured": "Dieser Roboter ist bereits konfiguriert.",
       "device_not_found": "Das ausgewählte Gerät wurde nicht gefunden. Bitte starten Sie den Vorgang neu.",
-      "reauth_successful": "Die erneute Anmeldung war erfolgreich."
+      "reauth_successful": "Die erneute Anmeldung war erfolgreich.",
+      "reconfigure_successful": "Die Neukonfiguration war erfolgreich."
     }
   },
   "entity": {

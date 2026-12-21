@@ -201,9 +201,15 @@ def _action[**P, R](func: Callable[P, Awaitable[R]]) -> Callable[P, Awaitable[R]
         try:
             return await func(*args, **kwargs)
         except TransientError as exc:
-            raise HomeAssistantError("Could not reach the robot through the Kärcher cloud") from exc
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="command_unreachable",
+            ) from exc
         except ClientError as exc:
-            raise HomeAssistantError("The Kärcher cloud rejected the request") from exc
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="command_rejected",
+            ) from exc
 
     return wrapper
 
@@ -715,14 +721,26 @@ class KarcherCoordinator(TimestampDataUpdateCoordinator[DeviceProperties]):
             try:
                 await self._adapter.silent_reauth()
             except AuthError as reauth_exc:
-                raise ConfigEntryAuthFailed(str(reauth_exc)) from reauth_exc
+                raise ConfigEntryAuthFailed(
+                    translation_domain=DOMAIN,
+                    translation_key="auth_failed",
+                    translation_placeholders={"error": str(reauth_exc)},
+                ) from reauth_exc
         # Reauth succeeded — retry the fetch once.
         try:
             return await self._adapter.fetch_properties(self._device)
         except AuthError as exc:
-            raise ConfigEntryAuthFailed(str(exc)) from exc
+            raise ConfigEntryAuthFailed(
+                translation_domain=DOMAIN,
+                translation_key="auth_failed",
+                translation_placeholders={"error": str(exc)},
+            ) from exc
         except (ValidationError, ProtocolError) as exc:
-            raise UpdateFailed(str(exc)) from exc
+            raise UpdateFailed(
+                translation_domain=DOMAIN,
+                translation_key="update_failed",
+                translation_placeholders={"error": str(exc)},
+            ) from exc
 
     async def _async_update_data(self) -> DeviceProperties:
         """DataUpdateCoordinator hook — fetch from device or return cached data."""
@@ -730,14 +748,26 @@ class KarcherCoordinator(TimestampDataUpdateCoordinator[DeviceProperties]):
         try:
             props = await self._fetch_with_reauth()
         except AuthError as exc:
-            raise ConfigEntryAuthFailed(str(exc)) from exc
+            raise ConfigEntryAuthFailed(
+                translation_domain=DOMAIN,
+                translation_key="auth_failed",
+                translation_placeholders={"error": str(exc)},
+            ) from exc
         except PermanentError as exc:
-            raise ConfigEntryError(str(exc)) from exc
+            raise ConfigEntryError(
+                translation_domain=DOMAIN,
+                translation_key="cloud_error",
+                translation_placeholders={"error": str(exc)},
+            ) from exc
         except ValidationError as exc:
             _LOGGER.debug("Missed poll update: %s", exc)
             if self.data is not None:
                 return self.data
-            raise UpdateFailed(str(exc)) from exc
+            raise UpdateFailed(
+                translation_domain=DOMAIN,
+                translation_key="update_failed",
+                translation_placeholders={"error": str(exc)},
+            ) from exc
         except ProtocolError as exc:
             # WARNING per the error taxonomy (ARCHITECTURE.md): structurally
             # valid but semantically unsupported payloads point at a firmware
@@ -745,7 +775,11 @@ class KarcherCoordinator(TimestampDataUpdateCoordinator[DeviceProperties]):
             _LOGGER.warning("Missed poll update (unsupported payload): %s", exc)
             if self.data is not None:
                 return self.data
-            raise UpdateFailed(str(exc)) from exc
+            raise UpdateFailed(
+                translation_domain=DOMAIN,
+                translation_key="update_failed",
+                translation_placeholders={"error": str(exc)},
+            ) from exc
         except TransientError as exc:
             self._consecutive_failures += 1
             if self._consecutive_failures < _FAILURE_THRESHOLD:
@@ -758,7 +792,11 @@ class KarcherCoordinator(TimestampDataUpdateCoordinator[DeviceProperties]):
                 if self.data is not None:
                     return self.data
             self._handle_outage_start()
-            raise UpdateFailedUnreachable(str(exc)) from exc
+            raise UpdateFailedUnreachable(
+                translation_domain=DOMAIN,
+                translation_key="update_unreachable",
+                translation_placeholders={"error": str(exc)},
+            ) from exc
 
         self._consecutive_failures = 0
         self._handle_outage_end()
@@ -1551,9 +1589,12 @@ class KarcherCoordinator(TimestampDataUpdateCoordinator[DeviceProperties]):
                 self._room_candidate_count = 1
         return no_room, filtered, rooms_seen
 
-    def _require_map_id(self, action: str) -> int:
+    def _require_map_id(self) -> int:
         if self._current_map_id is None:
-            raise ServiceValidationError(f"No map loaded; cannot {action}")
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="no_map",
+            )
         return int(self._current_map_id)
 
     async def _write_preferences(self, map_id: int, ordered: list[RoomPreference]) -> None:
@@ -1573,7 +1614,7 @@ class KarcherCoordinator(TimestampDataUpdateCoordinator[DeviceProperties]):
         replacing the entry for room_id with `updated`. Falls back to the room
         list if no cached preferences exist yet (e.g. get_preference timed out).
         """
-        map_id = self._require_map_id("set room preference")
+        map_id = self._require_map_id()
 
         # Preserve the ordering from the cached preferences; append rooms that
         # have no preference entry yet (they get the updated object only if it
@@ -1598,7 +1639,7 @@ class KarcherCoordinator(TimestampDataUpdateCoordinator[DeviceProperties]):
         Preserves existing per-room settings for known rooms; synthesises
         neutral defaults for any room_id not yet in the cached preferences.
         """
-        map_id = self._require_map_id("reorder rooms")
+        map_id = self._require_map_id()
 
         rooms_by_id = {r.room_id: r for r in self.rooms}
         prefs_by_id = {p.room_id: p for p in self.room_preferences}
@@ -1697,7 +1738,10 @@ class KarcherCoordinator(TimestampDataUpdateCoordinator[DeviceProperties]):
         layout = self.render_layout
         snapshot = self.map_snapshot
         if layout is None or snapshot is None:
-            raise ServiceValidationError("Map not loaded yet — cannot start area clean")
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="no_map",
+            )
         grid = snapshot.grid
         px0, py0, px1, py1 = rect_px
         ax, ay = pixel_to_world(
@@ -1871,7 +1915,10 @@ class KarcherCoordinator(TimestampDataUpdateCoordinator[DeviceProperties]):
         if self.prefer_mode == "customise":
             checked = [p.room_id for p in self.room_preferences if p.check == 1]
             if not checked:
-                raise ServiceValidationError("No rooms checked for Custom clean")
+                raise ServiceValidationError(
+                    translation_domain=DOMAIN,
+                    translation_key="no_rooms_checked",
+                )
             return checked
         if selected:
             return [rid for rid in pref_order if rid in selected]

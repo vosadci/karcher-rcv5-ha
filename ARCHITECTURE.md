@@ -294,7 +294,7 @@ Reconnect-from-snapshot: when a config entry carries a complete snapshot (both U
 - Minimum HA version: 2026.12.0
 - Python 3.14+ — required at *parse time*: the codebase uses PEP 758 bare except tuples (`except KeyError, TypeError:`), which are a SyntaxError on ≤ 3.13. Tooling running older interpreters cannot even import the package.
 - Battery is a separate `SensorEntity` (removed from `VacuumEntity` in HA 2026.8)
-- `quality_scale: silver` (diagnostics landed in Phase 4)
+- `quality_scale: gold` (audited against HA's rule list; `tests/tools/check_quality_scale.py` gates releases)
 - `iot_class: cloud_push`
 
 ## Versioning

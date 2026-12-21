@@ -139,6 +139,10 @@ Each robot requires its own config entry. Run **Add Integration** once per robot
 
 Token expiry is handled transparently. A **Reauthentication required** prompt only appears when the password itself is invalid (changed in the app, account locked, etc.). Go to **Settings → Devices & Services → Kärcher Home Robots → Reauthenticate** — region and device selection are preserved.
 
+### Reconfigure
+
+To change the region, email or password without removing the robot, open **Settings → Devices & Services → Kärcher Home Robots**, then choose **⋮ → Reconfigure** on the robot. The new account must hold the same robot. If several robots share one account, the region can only change once the others are removed.
+
 ---
 
 ## Removal
@@ -315,6 +319,82 @@ The robot's name, and its state with the current room — `Cleaning · Kitchen`.
 
 ---
 
+## How Data Updates
+
+- **Push first.** The robot pushes every state change over MQTT, so status, battery and room changes show up almost at once.
+- **Poll as a fallback.** Every 30 seconds the integration also reads the robot's state over the cloud REST API. This catches anything a dropped push missed.
+- **Map.** While the robot is cleaning or returning, the map refreshes about every 10 seconds (5 seconds on models that need a fresh upload each time). When it is idle, the map only changes after the robot builds a new one.
+- **Outages.** One failed poll is ignored. After two in a row, the entities become unavailable and the log says so once. After an hour, a repair issue appears. Both clear on their own once the cloud answers again.
+
+---
+
+## Use Cases
+
+- **Clean while nobody is home**: start a clean when the last person leaves, and send the robot back to the dock when someone arrives.
+- **Room by room from Apple Home or a dashboard**: map the robot's rooms to Home Assistant areas, then clean the kitchen after dinner with one tap or a voice command.
+- **Stay on top of maintenance**: get a notification when the dust box is full or a brush needs replacing, instead of finding out from the app.
+- **Know when it's stuck**: a phone notification with the exact fault ("Wheel lifted", "Dust box full") the moment the robot stops.
+
+---
+
+## Automation Examples
+
+Replace `my_robot` with your robot's name as it appears in its entity IDs.
+
+**Clean when the house is empty.**
+
+```yaml
+automation:
+  - alias: Vacuum when nobody is home
+    triggers:
+      - trigger: numeric_state
+        entity_id: zone.home
+        below: 1
+        for: "00:10:00"
+    conditions:
+      - condition: state
+        entity_id: vacuum.my_robot_vacuum
+        state: docked
+    actions:
+      - action: vacuum.start
+        target:
+          entity_id: vacuum.my_robot_vacuum
+```
+
+**Clean the kitchen after dinner.** First map the robot's rooms to areas, as described in [Map rooms to Home areas](#map-rooms-to-home-areas-one-time-enables-room-picker).
+
+```yaml
+automation:
+  - alias: Kitchen after dinner
+    triggers:
+      - trigger: time
+        at: "20:30:00"
+    actions:
+      - action: vacuum.clean_area
+        target:
+          entity_id: vacuum.my_robot_vacuum
+        data:
+          cleaning_area_id:
+            - kitchen
+```
+
+**Notify on a fault.**
+
+```yaml
+automation:
+  - alias: Robot needs help
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.my_robot_error
+        to: "on"
+    actions:
+      - action: notify.notify
+        data:
+          message: "Robot stopped: {{ states('sensor.my_robot_robot_status') }}"
+```
+
+---
+
 ## Known Limitations
 
 - **Cloud-only.** These robots have no local API; all control goes through the 3iRobotix cloud. An internet outage or vendor-side maintenance will make the robot unreachable from Home Assistant.
@@ -336,7 +416,7 @@ A room the robot merely passes through can show as "cleaned" in Apple Home, beca
 ## Troubleshooting
 
 **Login fails with the correct password.**
-Check the region setting. Accounts are region-bound — an EU account will not authenticate against the US endpoint. If the region is correct, try logging in through the Kärcher Home Robots app to verify the credentials.
+Check the region setting. Accounts are region-bound — an EU account will not authenticate against the US endpoint. To change it, use [Reconfigure](#reconfigure). If the region is correct, try logging in through the Kärcher Home Robots app to verify the credentials.
 
 **`Reauthentication required` banner appears.**
 The saved password is no longer valid. Go to **Settings → Devices & Services → Kärcher Home Robots → Reauthenticate** and enter the current password. The integration handles normal token expiry automatically; you only see this prompt when the credentials themselves have changed.

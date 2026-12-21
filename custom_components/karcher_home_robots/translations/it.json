@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Kärcher Home Robots — Regione",
-        "description": "Seleziona la regione corrispondente al tuo account Kärcher Home. Determina l'endpoint cloud e non può essere modificata dopo la configurazione.",
+        "description": "Seleziona la regione corrispondente al tuo account Kärcher Home. Determina l'endpoint cloud. Potrai cambiarla in seguito con Riconfigura.",
         "data": {
           "region": "Regione"
         }
@@ -29,6 +29,15 @@
         "data": {
           "password": "Password"
         }
+      },
+      "reconfigure": {
+        "title": "Kärcher Home Robots — Riconfigura",
+        "description": "Cambia la regione o l'account con cui questo robot accede. Il robot rimane lo stesso.",
+        "data": {
+          "region": "Regione",
+          "email": "E-mail",
+          "password": "Password"
+        }
       }
     },
     "error": {
@@ -36,12 +45,15 @@
       "cannot_connect": "Impossibile connettersi al cloud Kärcher. Controlla la rete e riprova.",
       "no_devices": "Nessun robot trovato su questo account. Assicurati che il robot sia registrato nell'app Kärcher Home.",
       "malformed_device": "Il cloud Kärcher ha restituito un dispositivo che questa integrazione non è riuscita a leggere, il che blocca la configurazione di tutti i robot dell'account. Un modello di robot sconosciuto non è la causa: quelli si configurano normalmente. Segnalalo su GitHub.",
-      "unknown": "Si è verificato un errore imprevisto. Controlla i log di Home Assistant per i dettagli."
+      "unknown": "Si è verificato un errore imprevisto. Controlla i log di Home Assistant per i dettagli.",
+      "robot_not_on_account": "Questo robot non è su quell'account. Usa l'account con cui il robot è registrato nell'app Kärcher Home.",
+      "region_shared_account": "Altri robot usano questo account, quindi la sua regione non può essere cambiata per un solo robot. Rimuovi prima gli altri robot o mantieni la regione attuale."
     },
     "abort": {
       "already_configured": "Questo robot è già configurato.",
       "device_not_found": "Impossibile trovare il dispositivo selezionato. Riavvia la procedura.",
-      "reauth_successful": "La nuova autenticazione è riuscita."
+      "reauth_successful": "La nuova autenticazione è riuscita.",
+      "reconfigure_successful": "La riconfigurazione è riuscita."
     }
   },
   "entity": {
