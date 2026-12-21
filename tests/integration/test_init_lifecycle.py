@@ -26,7 +26,9 @@ from custom_components.karcher_home_robots.exceptions import (
 from custom_components.karcher_home_robots.map_data import MapGrid, MapSnapshot
 from homeassistant.config_entries import ConfigEntryDisabler, ConfigEntryState
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.setup import async_setup_component
 from pytest_homeassistant.common import MockConfigEntry
 from tests.conftest import (
     ENTRY_DATA,
@@ -244,9 +246,6 @@ async def test_unload_entry_shuts_down_coordinator(hass: HomeAssistant) -> None:
     assert entry.state is ConfigEntryState.NOT_LOADED
     # Adapter is shared — it closes when the refcount reaches zero (last entry).
     assert fake.closed is True
-    # Unloading the last entry must remove the domain services (the entry is still
-    # in async_entries() during unload, so a naive emptiness check would miss this).
-    assert not hass.services.async_services().get(DOMAIN)
 
 
 async def test_two_entries_independent(hass: HomeAssistant) -> None:
@@ -832,3 +831,36 @@ async def test_setup_keeps_repairs_of_disabled_entries(hass: HomeAssistant) -> N
         await hass.async_block_till_done()
 
     assert _has_issue(hass, kept)
+
+
+_SERVICES = ("set_room_preference", "set_room_selection", "refresh_preferences")
+
+
+async def test_services_registered_without_any_entry(hass: HomeAssistant) -> None:
+    """Services exist once the integration loads, before any robot is set up."""
+    assert await async_setup_component(hass, DOMAIN, {})
+    await hass.async_block_till_done()
+
+    for service in _SERVICES:
+        assert hass.services.has_service(DOMAIN, service)
+
+
+async def test_service_without_loaded_robot_raises(hass: HomeAssistant) -> None:
+    assert await async_setup_component(hass, DOMAIN, {})
+    await hass.async_block_till_done()
+
+    with pytest.raises(ServiceValidationError, match="No Kärcher robot is loaded"):
+        await hass.services.async_call(DOMAIN, "refresh_preferences", {}, blocking=True)
+
+
+async def test_services_survive_last_entry_unload(hass: HomeAssistant) -> None:
+    entry = make_entry()
+    entry.add_to_hass(hass)
+    with patch_adapter(FakeAdapter()):
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        await hass.config_entries.async_unload(entry.entry_id)
+        await hass.async_block_till_done()
+
+    for service in _SERVICES:
+        assert hass.services.has_service(DOMAIN, service)

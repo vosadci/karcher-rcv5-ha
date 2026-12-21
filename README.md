@@ -141,6 +141,18 @@ Token expiry is handled transparently. A **Reauthentication required** prompt on
 
 ---
 
+## Removal
+
+1. Go to **Settings → Devices & Services → Kärcher Home Robots**.
+2. For each robot, open the **⋮** menu and choose **Delete**. This removes its device, entities and repair issues.
+3. Remove the integration files: in HACS, open the integration and choose **Remove**; for a manual install, delete `/config/custom_components/karcher_home_robots/`.
+4. Remove any Kärcher card from your dashboards, then delete the `/karcher_home_robots/static/karcher-vacuum-card.js` entry under **Settings → Dashboards → ⋮ → Resources**. The integration adds this resource but does not remove it.
+5. Restart Home Assistant.
+
+Your robot stays paired to your Kärcher account; the Kärcher app keeps working.
+
+---
+
 ## Entities
 
 Each robot is one device — its page in Home Assistant lists every entity with live values. Entity IDs follow `<domain>.<robot>_<suffix>`, using the nickname set in the Kärcher app.

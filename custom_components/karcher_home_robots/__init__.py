@@ -109,6 +109,8 @@ def _coordinator_for_call(
         coordinator: KarcherCoordinator | None = getattr(entry, "runtime_data", None)
         if coordinator is not None:
             loaded.append((entry, coordinator))
+    if not loaded:
+        raise ServiceValidationError("No Kärcher robot is loaded")
 
     device_id: str | None = call.data.get("device_id")
     if device_id is not None:
@@ -133,9 +135,7 @@ def _coordinator_for_call(
 
 
 def _register_services(hass: HomeAssistant) -> None:
-    """Register integration-level services (idempotent — safe to call per entry setup)."""
-    if hass.services.has_service(DOMAIN, _SERVICE_SET_ROOM_PREFERENCE):
-        return
+    """Register integration-level services once, from async_setup."""
 
     async def handle_set_room_preference(call: ServiceCall) -> None:
         room_order: list[int] = call.data["room_order"]
@@ -238,6 +238,7 @@ def _delete_orphan_repairs(hass: HomeAssistant, removed_entry_id: str | None = N
 
 async def async_setup(hass: HomeAssistant, config: dict[str, object]) -> bool:
     _delete_orphan_repairs(hass)
+    _register_services(hass)
 
     async def _on_started(_event: Event) -> None:
         await _register_lovelace_resource(hass)
@@ -358,8 +359,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         raise
     entry.runtime_data = coordinator
 
-    _register_services(hass)
-
     # HA skips async_unload_entry for an entry whose setup raised, so a platform that
     # fails to import (e.g. a core symbol moved) would leak the coordinator's MQTT
     # subscription and the adapter refcount unless we unwind here.
@@ -380,16 +379,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         email = entry.data[CONF_EMAIL]
         await coordinator.async_shutdown()
         await release_adapter(hass, email)
-        # The entry being unloaded is still in async_entries() at this point, so
-        # filter it out to detect that it was the last one — otherwise the domain
-        # services would never be removed.
-        remaining = [
-            e for e in hass.config_entries.async_entries(DOMAIN) if e.entry_id != entry.entry_id
-        ]
-        if not remaining:
-            hass.services.async_remove(DOMAIN, _SERVICE_SET_ROOM_PREFERENCE)
-            hass.services.async_remove(DOMAIN, _SERVICE_SET_ROOM_SELECTION)
-            hass.services.async_remove(DOMAIN, _SERVICE_REFRESH_PREFERENCES)
     return unloaded
 
 

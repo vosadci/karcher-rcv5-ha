@@ -3,8 +3,8 @@ rules:
   # Bronze
   # ---------------------------------------------------------------------------
   action-setup:
-    status: todo
-    comment: set_room_preference / set_room_selection / refresh_preferences are registered from async_setup_entry (__init__.py); the rule requires async_setup.
+    status: done
+    comment: The three integration services are registered once in async_setup and stay registered when entries unload.
   appropriate-polling:
     status: done
     comment: MQTT push is primary; the coordinator polls every POLL_INTERVAL_SECONDS (30 s) as a fallback.
@@ -36,8 +36,8 @@ rules:
     status: done
     comment: README.md §Installation covers HACS and manual paths.
   docs-removal-instructions:
-    status: todo
-    comment: README.md has no removal section yet.
+    status: done
+    comment: README.md §Removal covers deleting entries, files and the Lovelace resource.
   docs-triggers:
     status: exempt
     comment: The integration provides no triggers.
