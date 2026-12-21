@@ -65,6 +65,11 @@ test = [
   # pytest-homeassistant installs it (phcc used to). Match HA's
   # homeassistant/package_constraints.txt for the pinned HA above.
   "numpy==2.3.2",
+  # pytest-homeassistant's fixtures patch habluetooth.util.recover_adapter,
+  # which habluetooth 10 removed. HA only reaches habluetooth through
+  # home-assistant-bluetooth (>=4.0), so pip takes the newest. Match HA's
+  # homeassistant/package_constraints.txt for the pinned HA above.
+  "habluetooth==7.2.1",
   # phcc also bundled these; pytest-homeassistant doesn't. `timeout` in
   # [tool.pytest.ini_options] and the CI --cov flags need them.
   "pytest-cov>=7.1.0,<8",
