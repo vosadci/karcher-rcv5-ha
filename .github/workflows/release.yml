@@ -53,7 +53,7 @@ jobs:
           version="${tag#v}"
           awk -v v="$version" '
             BEGIN { in_sec=0 }
-            /^## \[/ {
+            /^## / {
               if (in_sec) exit
               if ($0 ~ "\\[" v "\\]") { in_sec=1; next }
             }

@@ -1,6 +1,6 @@
 # Kärcher Home Robots — Home Assistant Integration
 
-[![hacs_badge](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://hacs.xyz)
+[![Marketplace](https://img.shields.io/badge/Marketplace-Custom-orange.svg)](https://www.home-assistant.io/integrations/marketplace/)
 [![CI](https://github.com/vosadci/karcher-rcv5-ha/actions/workflows/ci.yml/badge.svg)](https://github.com/vosadci/karcher-rcv5-ha/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![HA Version](https://img.shields.io/badge/HA-2026.12.0%2B-blue.svg)](https://www.home-assistant.io/)
@@ -98,13 +98,17 @@ Every robot on your account sets up independently.
 
 ## Installation
 
-### HACS — Custom Repository (recommended)
+### Marketplace (recommended)
 
-1. In Home Assistant, open **HACS → Integrations**.
-2. Click the **⋮** menu in the top-right corner and choose **Custom repositories**.
-3. Enter `https://github.com/vosadci/karcher-rcv5-ha` and set the category to **Integration**.
-4. Search for **Kärcher Home Robots** and click **Download**.
-5. Restart Home Assistant.
+Home Assistant 2026.11 and newer has HACS built in as the **Marketplace**. It isn't in the Marketplace catalog yet, so add it from its link:
+
+1. Go to **Settings → Marketplace**. Adding a link needs a GitHub connection; the Marketplace asks for one if it has none.
+2. In the upper-right corner, select **Add from link**.
+3. Enter `vosadci/karcher-rcv5-ha` and select **Add**.
+4. Open **Kärcher Home Robots**, select **Install**, then **Install** again.
+5. If a repair under **Settings → System → Repairs** asks for a restart, restart Home Assistant.
+
+If you installed it with HACS before 2026.11, there's nothing to do: the Marketplace takes it over and keeps it updated.
 
 ### Manual
 
@@ -149,7 +153,7 @@ To change the region, email or password without removing the robot, open **Setti
 
 1. Go to **Settings → Devices & Services → Kärcher Home Robots**.
 2. For each robot, open the **⋮** menu and choose **Delete**. This removes its device, entities and repair issues.
-3. Remove the integration files: in HACS, open the integration and choose **Remove**; for a manual install, delete `/config/custom_components/karcher_home_robots/`.
+3. Remove the integration files: in **Settings → Marketplace**, open the integration and choose **⋮ → Uninstall**; for a manual install, delete `/config/custom_components/karcher_home_robots/`.
 4. Remove any Kärcher card from your dashboards, then delete the `/karcher_home_robots/static/karcher-vacuum-card.js` entry under **Settings → Dashboards → ⋮ → Resources**. The integration adds this resource but does not remove it.
 5. Restart Home Assistant.
 
@@ -192,7 +196,7 @@ Each also takes an optional `device_id` to pick a robot when you run more than o
 
 ## Lovelace Card
 
-The integration ships a custom map card — no separate HACS step required. The card resource is registered automatically on first startup.
+The integration ships a custom map card — no separate Marketplace install required. The card resource is registered automatically on first startup.
 
 > **YAML resource mode:** If your Lovelace configuration uses `resource_mode: yaml`, add the resource manually: URL `/karcher_home_robots/static/karcher-vacuum-card.js`, type `JavaScript Module`.
 
