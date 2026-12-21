@@ -67,8 +67,8 @@ rules:
   # Silver
   # ---------------------------------------------------------------------------
   action-exceptions:
-    status: todo
-    comment: User errors raise ServiceValidationError, but cloud failures in coordinator.async_send_command propagate as ClientError, not HomeAssistantError.
+    status: done
+    comment: Bad input raises ServiceValidationError; coordinator actions (@_action) map cloud ClientError to HomeAssistantError.
   config-entry-unloading:
     status: done
     comment: async_unload_entry unloads platforms, calls coordinator.async_shutdown(), adapter.close().
@@ -85,8 +85,8 @@ rules:
     status: done
     comment: "@vosadci listed in manifest.json codeowners and .github/CODEOWNERS."
   log-when-unavailable:
-    status: todo
-    comment: _outage.py logs loss and recovery at WARNING and logs every failure at INFO for the first 5 min; the rule wants one INFO line each way.
+    status: done
+    comment: Cloud outages raise UpdateFailedUnreachable, so DataUpdateCoordinator logs loss and recovery once each at INFO.
   parallel-updates:
     status: done
     comment: PARALLEL_UPDATES set in every platform module (0 for read-only platforms, 1 for command platforms).
@@ -94,8 +94,8 @@ rules:
     status: done
     comment: Reauth flow collects password only; silent reauth with backoff (FR-A-8, FR-A-8a, FR-A-8b) in adapter.py.
   test-coverage:
-    status: todo
-    comment: Rule needs >95% in every module; __init__.py (88.6%) and vacuum.py (88.9%) fall short as of 2026-12-21.
+    status: done
+    comment: Every module above 95%; tests/tools/coverage_gate.py enforces it per module (HA_MODULE_FLOOR).
 
   # ---------------------------------------------------------------------------
   # Gold

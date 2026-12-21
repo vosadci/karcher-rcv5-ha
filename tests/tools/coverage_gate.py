@@ -25,6 +25,10 @@ ROOT = Path(__file__).resolve().parents[2]
 PYPROJECT = ROOT / "pyproject.toml"
 PKG = "custom_components/karcher_home_robots"
 
+# HA quality-scale rule test-coverage (Silver): "more than 95% of the code, in
+# every module". Checked on coverage's combined Cover column, in every phase.
+HA_MODULE_FLOOR = 95.0
+
 
 # Phase → (overall_lines, overall_branches, per-file rules).
 # Per-file rules are (path-glob, line%, branch%).
@@ -193,6 +197,22 @@ def _parse_file(report: str, path: str) -> tuple[float, float] | None:
     return None
 
 
+def _modules_at_or_below_floor(report: str) -> list[str]:
+    """Package modules whose combined Cover is not above HA_MODULE_FLOOR."""
+    low: list[str] = []
+    for line in report.splitlines():
+        if not line.startswith(f"{PKG}/"):
+            continue
+        cols = line.split()
+        try:
+            cover = float(cols[5].rstrip("%"))
+        except IndexError, ValueError:
+            continue
+        if cover <= HA_MODULE_FLOOR:
+            low.append(f"{cols[0]} {cover:.1f}% <= {HA_MODULE_FLOOR:.0f}% (HA test-coverage rule)")
+    return low
+
+
 def main() -> int:
     phase = _read_phase()
     rules = _rules_for(phase)
@@ -232,6 +252,8 @@ def main() -> int:
             failures.append(
                 f"{path} branches {f_branches:.1f}% < {branch_floor:.0f}% (phase {phase})"
             )
+
+    failures.extend(_modules_at_or_below_floor(report))
 
     if failures:
         for f in failures:

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import asyncio
 from typing import Any
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from custom_components.karcher_home_robots._account_registry import get_shared_adapter
@@ -25,8 +25,10 @@ from custom_components.karcher_home_robots.exceptions import (
 )
 from custom_components.karcher_home_robots.map_data import MapGrid, MapSnapshot
 from homeassistant.config_entries import ConfigEntryDisabler, ConfigEntryState
-from homeassistant.core import HomeAssistant
+from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
+from homeassistant.core import CoreState, HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant.common import MockConfigEntry
@@ -864,3 +866,153 @@ async def test_services_survive_last_entry_unload(hass: HomeAssistant) -> None:
 
     for service in _SERVICES:
         assert hass.services.has_service(DOMAIN, service)
+
+
+def _robot(suffix: str) -> Device:
+    return Device(
+        device_id=f"dev-{suffix}",
+        sn=f"SN-{suffix}",
+        product_id="1540149850806333440",
+        nickname=f"Robot {suffix}",
+        mac=f"AA:BB:CC:DD:EE:0{suffix}",
+        product_mode_code="CRL350",
+    )
+
+
+async def _two_robots(hass: HomeAssistant) -> tuple[MockConfigEntry, MockConfigEntry]:
+    """Two robots on one account, both with the same TEST_ROOMS."""
+    a, b = _robot("1"), _robot("2")
+    fake = FakeAdapter(devices=[a, b], rooms=TEST_ROOMS)
+    entries = (make_entry(device_id=a.device_id), make_entry(device_id=b.device_id))
+    with patch_adapter(fake):
+        for entry in entries:
+            entry.add_to_hass(hass)
+            await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+    return entries
+
+
+def _ha_device_id(hass: HomeAssistant, entry: MockConfigEntry) -> str:
+    return dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)[0].id
+
+
+async def test_service_routes_to_robot_named_by_device_id(hass: HomeAssistant) -> None:
+    entry_a, entry_b = await _two_robots(hass)
+
+    await hass.services.async_call(
+        DOMAIN,
+        "set_room_selection",
+        {"room_ids": [1], "device_id": _ha_device_id(hass, entry_b)},
+        blocking=True,
+    )
+
+    assert entry_b.runtime_data.get_selected_room_ids() == {1}
+    assert entry_a.runtime_data.get_selected_room_ids() == set()
+
+
+async def test_service_with_shared_rooms_and_no_device_id_raises(hass: HomeAssistant) -> None:
+    await _two_robots(hass)
+
+    with pytest.raises(ServiceValidationError, match="Multiple robots match"):
+        await hass.services.async_call(
+            DOMAIN, "set_room_selection", {"room_ids": [1]}, blocking=True
+        )
+
+
+async def test_service_with_unknown_rooms_raises(hass: HomeAssistant) -> None:
+    await _two_robots(hass)
+
+    with pytest.raises(ServiceValidationError, match="No robot matches"):
+        await hass.services.async_call(
+            DOMAIN, "set_room_selection", {"room_ids": [99]}, blocking=True
+        )
+
+
+async def test_service_with_unknown_device_id_raises(hass: HomeAssistant) -> None:
+    await _two_robots(hass)
+
+    with pytest.raises(ServiceValidationError, match="Unknown device_id"):
+        await hass.services.async_call(
+            DOMAIN, "refresh_preferences", {"device_id": "nope"}, blocking=True
+        )
+
+
+async def test_service_with_foreign_device_id_raises(hass: HomeAssistant) -> None:
+    await _two_robots(hass)
+    other = MockConfigEntry(domain="other")
+    other.add_to_hass(hass)
+    foreign = dr.async_get(hass).async_get_or_create(
+        config_entry_id=other.entry_id, identifiers={("other", "x")}
+    )
+
+    with pytest.raises(ServiceValidationError, match="not a loaded Kärcher robot"):
+        await hass.services.async_call(
+            DOMAIN, "refresh_preferences", {"device_id": foreign.id}, blocking=True
+        )
+
+
+async def test_lovelace_resource_registered_once_home_assistant_starts(
+    hass: HomeAssistant,
+) -> None:
+    hass.set_state(CoreState.not_running)
+    with patch("custom_components.karcher_home_robots._register_lovelace_resource") as register:
+        assert await async_setup_component(hass, DOMAIN, {})
+        assert register.call_count == 0
+
+        hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
+        await hass.async_block_till_done()
+
+    assert register.call_count == 1
+
+
+@pytest.mark.parametrize(
+    ("error", "state"),
+    [
+        (AuthError("bad"), ConfigEntryState.SETUP_ERROR),
+        (PermanentError("gone"), ConfigEntryState.SETUP_ERROR),
+        (NetworkError("down"), ConfigEntryState.SETUP_RETRY),
+    ],
+)
+async def test_device_list_failure_sets_entry_state(
+    hass: HomeAssistant, error: Exception, state: ConfigEntryState
+) -> None:
+    fake = FakeAdapter()
+    fake.get_devices = AsyncMock(side_effect=error)  # type: ignore[method-assign]
+    entry = make_entry()
+    entry.add_to_hass(hass)
+
+    with patch_adapter(fake):
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+    assert entry.state is state
+
+
+async def test_device_list_auth_failure_starts_reauth(hass: HomeAssistant) -> None:
+    fake = FakeAdapter()
+    fake.get_devices = AsyncMock(side_effect=AuthError("bad"))  # type: ignore[method-assign]
+    entry = make_entry()
+    entry.add_to_hass(hass)
+
+    with patch_adapter(fake):
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+    assert any(
+        flow["context"]["source"] == "reauth"
+        for flow in entry.async_get_active_flows(hass, {"reauth"})
+    )
+
+
+async def test_failed_platform_unload_keeps_robot_running(hass: HomeAssistant) -> None:
+    fake = FakeAdapter()
+    entry = make_entry()
+    entry.add_to_hass(hass)
+    with patch_adapter(fake):
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+        with patch.object(hass.config_entries, "async_unload_platforms", return_value=False):
+            assert await hass.config_entries.async_unload(entry.entry_id) is False
+
+    assert fake.closed is False

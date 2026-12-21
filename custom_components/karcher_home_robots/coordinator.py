@@ -10,19 +10,29 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import functools
 import logging
 import math
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Awaitable, Callable, Iterable, Mapping
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryError, ServiceValidationError
+from homeassistant.exceptions import (
+    ConfigEntryAuthFailed,
+    ConfigEntryError,
+    HomeAssistantError,
+    ServiceValidationError,
+)
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.issue_registry import IssueSeverity
-from homeassistant.helpers.update_coordinator import TimestampDataUpdateCoordinator, UpdateFailed
+from homeassistant.helpers.update_coordinator import (
+    TimestampDataUpdateCoordinator,
+    UpdateFailed,
+    UpdateFailedUnreachable,
+)
 from homeassistant.util import dt as dt_util
 
 from ._levels import levels_for
@@ -36,6 +46,7 @@ from ._types import DeviceProperties, RoomPreference
 from .const import DOMAIN, POLL_INTERVAL_SECONDS, WORK_MODE_ZONE_CLEAN
 from .exceptions import (
     AuthError,
+    ClientError,
     PermanentError,
     ProtocolError,
     TokenRejected,
@@ -177,6 +188,24 @@ _MODEL_SUPPORT_REPAIR_KEYS: tuple[str, ...] = (
     "model_support_uncertain",
     "model_support_unlisted",
 )
+
+
+def _action[**P, R](func: Callable[P, Awaitable[R]]) -> Callable[P, Awaitable[R]]:
+    """Surface a cloud failure in a user action as HomeAssistantError.
+
+    ServiceValidationError (bad input) passes through untouched.
+    """
+
+    @functools.wraps(func)
+    async def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
+        try:
+            return await func(*args, **kwargs)
+        except TransientError as exc:
+            raise HomeAssistantError("Could not reach the robot through the Kärcher cloud") from exc
+        except ClientError as exc:
+            raise HomeAssistantError("The Kärcher cloud rejected the request") from exc
+
+    return wrapper
 
 
 class KarcherCoordinator(TimestampDataUpdateCoordinator[DeviceProperties]):
@@ -569,6 +598,7 @@ class KarcherCoordinator(TimestampDataUpdateCoordinator[DeviceProperties]):
                 await self.async_refresh_preferences()
             self._last_custom_type = props.custom_type
 
+    @_action
     async def async_refresh_preferences(self) -> None:
         """Force a responsive preference refetch (Standard/Customise + per-room).
 
@@ -674,7 +704,11 @@ class KarcherCoordinator(TimestampDataUpdateCoordinator[DeviceProperties]):
             _LOGGER.debug("Loaded %d room preferences", len(prefs))
 
     async def _fetch_with_reauth(self) -> DeviceProperties:
-        """Fetch properties, performing one silent reauth on TokenRejected."""
+        """Fetch properties, performing one silent reauth on TokenRejected.
+
+        TransientError propagates, so _async_update_data applies the same outage
+        threshold whether the fetch or the reauth hit it.
+        """
         try:
             return await self._adapter.fetch_properties(self._device)
         except TokenRejected:
@@ -682,14 +716,12 @@ class KarcherCoordinator(TimestampDataUpdateCoordinator[DeviceProperties]):
                 await self._adapter.silent_reauth()
             except AuthError as reauth_exc:
                 raise ConfigEntryAuthFailed(str(reauth_exc)) from reauth_exc
-            except TransientError as reauth_exc:
-                raise UpdateFailed(str(reauth_exc)) from reauth_exc
         # Reauth succeeded — retry the fetch once.
         try:
             return await self._adapter.fetch_properties(self._device)
         except AuthError as exc:
             raise ConfigEntryAuthFailed(str(exc)) from exc
-        except (TransientError, ValidationError, ProtocolError) as exc:
+        except (ValidationError, ProtocolError) as exc:
             raise UpdateFailed(str(exc)) from exc
 
     async def _async_update_data(self) -> DeviceProperties:
@@ -725,8 +757,8 @@ class KarcherCoordinator(TimestampDataUpdateCoordinator[DeviceProperties]):
                 )
                 if self.data is not None:
                     return self.data
-            self._handle_outage_start(exc)
-            raise UpdateFailed(str(exc)) from exc
+            self._handle_outage_start()
+            raise UpdateFailedUnreachable(str(exc)) from exc
 
         self._consecutive_failures = 0
         self._handle_outage_end()
@@ -894,9 +926,9 @@ class KarcherCoordinator(TimestampDataUpdateCoordinator[DeviceProperties]):
         elif action is RepairAction.CLEAR:
             self._delete_repair("cloud_outage_persistent")
 
-    def _handle_outage_start(self, exc: Exception) -> None:
-        """Record a failed reach. The threshold and log throttle live in OutageTracker."""
-        self._apply_outage_repair(self._outage.observe_failure(self.hass.loop.time(), exc))
+    def _handle_outage_start(self) -> None:
+        """Record a failed reach. The repair threshold lives in OutageTracker."""
+        self._apply_outage_repair(self._outage.observe_failure(self.hass.loop.time()))
 
     def _handle_outage_end(self) -> None:
         """Record a successful reach (poll or push), dismissing the repair on recovery."""
@@ -1533,6 +1565,7 @@ class KarcherCoordinator(TimestampDataUpdateCoordinator[DeviceProperties]):
         self.room_preferences = ordered
         self.async_update_listeners()
 
+    @_action
     async def async_set_room_preference(self, room_id: int, updated: RoomPreference) -> None:
         """Write a single room's preference, preserving all other rooms' settings.
 
@@ -1558,6 +1591,7 @@ class KarcherCoordinator(TimestampDataUpdateCoordinator[DeviceProperties]):
 
         await self._write_preferences(map_id, ordered)
 
+    @_action
     async def async_set_room_order(self, ordered_ids: list[int]) -> None:
         """Reorder rooms by sending preference list in requested ID sequence.
 
@@ -1578,6 +1612,7 @@ class KarcherCoordinator(TimestampDataUpdateCoordinator[DeviceProperties]):
 
         await self._write_preferences(map_id, ordered)
 
+    @_action
     async def async_set_preference_type(self, prefer_type: int) -> None:
         """Switch Standard (0) or Custom (1) cleaning mode and persist on the robot."""
         await self._adapter.set_preference_type(self._device, prefer_type)
@@ -1588,6 +1623,7 @@ class KarcherCoordinator(TimestampDataUpdateCoordinator[DeviceProperties]):
         if prefer_type == 1:
             await self.async_refresh_preferences()
 
+    @_action
     async def async_send_command(self, service: str, params: Mapping[str, Any]) -> None:
         before = _command_reaction(self.data)
         await self._adapter.send_command(self._device, service, params)
@@ -1649,6 +1685,7 @@ class KarcherCoordinator(TimestampDataUpdateCoordinator[DeviceProperties]):
         finally:
             remove_listener()
 
+    @_action
     async def async_zone_clean(self, rect_px: tuple[float, float, float, float]) -> None:
         """Start an area clean for one rectangle given in rendered-image pixels.
 
@@ -1697,9 +1734,11 @@ class KarcherCoordinator(TimestampDataUpdateCoordinator[DeviceProperties]):
         self._active_clean_zone_px = list(rect_px)
         await self._adapter.send_command(self._device, "set_zone_clean", {"ctrl_value": 1})
 
+    @_action
     async def async_set_property(self, params: Mapping[str, Any]) -> None:
         await self._adapter.set_property(self._device, self.levels.params_to_device(params))
 
+    @_action
     async def async_reset_consumable(self, consumable_type: int) -> None:
         await self._adapter.send_command(
             self._device, "reset_consumable", {"consumable": consumable_type}

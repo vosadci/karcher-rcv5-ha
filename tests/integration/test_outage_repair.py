@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Integration tests for the cloud-outage repair issue and log throttle.
+"""Integration tests for the cloud-outage repair issue and unavailability logging.
 
 Assertions go through the user-visible surface: the issue registry, the
 `is_robot_reachable` property (what the connectivity sensor reads), and the log
@@ -27,18 +27,13 @@ from custom_components.karcher_home_robots.coordinator import (
 from custom_components.karcher_home_robots.exceptions import TransientError
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
-from tests.conftest import PROPS_IDLE, TEST_DEVICE, make_entry
+from tests.conftest import PROPS_IDLE, TEST_DEVICE, FakeAdapter, make_entry, patch_adapter
 
 _PKG = "custom_components.karcher_home_robots"
 
 # Origin for the fake clock — any value works.
 T0 = 10_000.0
 _THRESHOLD = OUTAGE_REPAIR_THRESHOLD.total_seconds()
-# Mirror _LOG_THROTTLE_AFTER / _LOG_THROTTLE_INTERVAL rather than importing them:
-# these are the promised throttle behaviour, so changing the constants should have
-# to be re-justified here rather than silently dragging the tests along.
-_THROTTLE_AFTER = 300.0
-_THROTTLE_INTERVAL = 600.0
 
 
 def _make_coord(hass: HomeAssistant) -> KarcherCoordinator:
@@ -80,7 +75,7 @@ def _plant_stale_issue(coord: KarcherCoordinator) -> None:
 
 def _fail(coord: KarcherCoordinator, when: float) -> None:
     with _at(coord.hass, when):
-        coord._handle_outage_start(TransientError("timeout"))
+        coord._handle_outage_start()
 
 
 def _recover(coord: KarcherCoordinator, when: float) -> None:
@@ -244,98 +239,68 @@ async def test_recovering_from_a_real_outage_also_spends_the_reconcile(
 
 
 # ---------------------------------------------------------------------------
-# Log throttle
+# Unavailability logging (quality-scale rule log-when-unavailable)
 # ---------------------------------------------------------------------------
 
 
-async def test_first_failure_logs_warning(
+async def _loaded(hass: HomeAssistant) -> tuple[FakeAdapter, KarcherCoordinator]:
+    fake = FakeAdapter()
+    entry = make_entry()
+    entry.add_to_hass(hass)
+    with patch_adapter(fake):
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+    return fake, entry.runtime_data
+
+
+def _records(caplog: pytest.LogCaptureFixture) -> list[tuple[int, str]]:
+    return [(r.levelno, r.getMessage()) for r in caplog.records if r.name.startswith(_PKG)]
+
+
+async def test_outage_logs_once_at_info(
     hass: HomeAssistant, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """The transition into unavailability is worth a WARNING."""
-    coord = _make_coord(hass)
+    """A long outage logs one INFO line, however many polls fail."""
+    fake, coord = await _loaded(hass)
+    fake._fetch_raises = TransientError("timeout")
 
     with _capturing(caplog):
-        _fail(coord, T0)
+        for _ in range(10):
+            await coord.async_refresh()
 
-    assert _levels(caplog) == [logging.WARNING]
+    records = _records(caplog)
+    assert [level for level, _ in records] == [logging.INFO]
+    assert "is unavailable" in records[0][1]
 
 
-async def test_failure_within_throttle_window_logs_info(
+async def test_recovery_logs_once_at_info(
     hass: HomeAssistant, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """Repeat failures early in an outage drop to INFO."""
-    coord = _make_coord(hass)
-    _fail(coord, T0)
+    fake, coord = await _loaded(hass)
+    fake._fetch_raises = TransientError("timeout")
+    for _ in range(5):
+        await coord.async_refresh()
+    fake._fetch_raises = None
 
     with _capturing(caplog):
-        _fail(coord, T0 + 60)
+        await coord.async_refresh()
+        await coord.async_refresh()
 
-    assert _levels(caplog) == [logging.INFO]
+    records = _records(caplog)
+    assert [level for level, _ in records] == [logging.INFO]
+    assert "recovered" in records[0][1]
 
 
-async def test_failure_after_throttle_point_is_silent(
+async def test_short_blip_logs_nothing(
     hass: HomeAssistant, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """Past the throttle point nothing is logged until the interval expires."""
-    coord = _make_coord(hass)
-    _fail(coord, T0)
+    """Failures below the surfacing threshold stay out of the log."""
+    fake, coord = await _loaded(hass)
 
     with _capturing(caplog):
-        _fail(coord, T0 + _THROTTLE_AFTER + 180)  # 8 min in, 8 min since the last line
+        fake._fetch_raises = TransientError("timeout")
+        await coord.async_refresh()
+        fake._fetch_raises = None
+        await coord.async_refresh()
 
-    assert _levels(caplog) == []
-
-
-async def test_throttled_log_resumes_after_interval(
-    hass: HomeAssistant, caplog: pytest.LogCaptureFixture
-) -> None:
-    """Once the interval has elapsed, a progress line is emitted."""
-    coord = _make_coord(hass)
-    _fail(coord, T0)
-
-    with _capturing(caplog):
-        _fail(coord, T0 + _THROTTLE_AFTER + _THROTTLE_INTERVAL + 1)
-
-    assert _levels(caplog) == [logging.INFO]
-
-
-async def test_throttled_logs_are_spaced_by_a_full_interval(
-    hass: HomeAssistant, caplog: pytest.LogCaptureFixture
-) -> None:
-    """After a throttled line the next waits a full interval, not just the window."""
-    coord = _make_coord(hass)
-    _fail(coord, T0)
-    first_line = T0 + _THROTTLE_AFTER + _THROTTLE_INTERVAL + 1
-    _fail(coord, first_line)
-
-    with _capturing(caplog):
-        _fail(coord, first_line + _THROTTLE_INTERVAL - 60)  # too soon
-        assert _levels(caplog) == []
-
-        caplog.clear()
-        _fail(coord, first_line + _THROTTLE_INTERVAL + 1)  # interval elapsed
-        assert _levels(caplog) == [logging.INFO]
-
-
-async def test_recovery_logs_warning(hass: HomeAssistant, caplog: pytest.LogCaptureFixture) -> None:
-    """The transition back to available is worth a WARNING."""
-    coord = _make_coord(hass)
-    _fail(coord, T0)
-
-    with _capturing(caplog):
-        _recover(coord, T0 + 120)
-
-    assert _levels(caplog) == [logging.WARNING]
-
-
-async def test_healthy_poll_without_an_outage_is_quiet(
-    hass: HomeAssistant, caplog: pytest.LogCaptureFixture
-) -> None:
-    """Ordinary healthy polls log nothing."""
-    coord = _make_coord(hass)
-
-    with _capturing(caplog):
-        _recover(coord, T0)
-        _recover(coord, T0 + 30)
-
-    assert _levels(caplog) == []
+    assert [level for level, _ in _records(caplog) if level >= logging.INFO] == []

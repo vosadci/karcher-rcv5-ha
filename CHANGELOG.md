@@ -84,6 +84,8 @@ a CI gate (ADR-0004).
   artifacts (cross-checked against the app).
 - The setup error shown when the cloud returns a device the integration can't read no
   longer blames an unrecognized robot model — those now set up normally.
+- A cloud outage now logs one line when the robot becomes unavailable and one when it is back,
+  instead of repeated warnings.
 
 ### Fixed
 - Lovelace card editor: the card height field and the labels on the debug and Home Assistant
@@ -176,6 +178,8 @@ a CI gate (ADR-0004).
   once and appear in diagnostics.
 - RVF 7 and RVF 7 Comfort suction now follows the robot's own 1-4 levels, so Turbo no longer
   goes missing and the other levels no longer read one step off.
+- A cloud command that fails (robot unreachable, request refused) now shows a clear error
+  instead of an unexpected-error message.
 
 ## Phase 4 — Hardening to Silver (closed 2026-05-02)
 
