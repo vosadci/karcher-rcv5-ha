@@ -304,3 +304,38 @@ async def test_short_blip_logs_nothing(
         await coord.async_refresh()
 
     assert [level for level, _ in _records(caplog) if level >= logging.INFO] == []
+
+
+async def test_recovery_by_push_logs_once_at_info(
+    hass: HomeAssistant, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A push that ends an outage logs the recovery, like a successful poll does."""
+    fake, coord = await _loaded(hass)
+    fake._fetch_raises = TransientError("timeout")
+    for _ in range(3):
+        await coord.async_refresh()
+
+    with _capturing(caplog):
+        coord._handle_push(PROPS_IDLE)
+        coord._handle_push(PROPS_IDLE)
+        await hass.async_block_till_done()
+
+    records = [(lvl, msg) for lvl, msg in _records(caplog) if lvl >= logging.INFO]
+    assert [level for level, _ in records] == [logging.INFO]
+    assert "reachable again" in records[0][1]
+
+
+async def test_outage_log_does_not_name_the_serial_number(
+    hass: HomeAssistant, caplog: pytest.LogCaptureFixture
+) -> None:
+    fake, coord = await _loaded(hass)
+
+    with _capturing(caplog):
+        fake._fetch_raises = TransientError("timeout")
+        for _ in range(3):
+            await coord.async_refresh()
+        fake._fetch_raises = None
+        await coord.async_refresh()
+
+    assert _records(caplog)
+    assert not any(TEST_DEVICE.sn in msg for _, msg in _records(caplog))

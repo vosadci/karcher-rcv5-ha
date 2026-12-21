@@ -227,12 +227,15 @@ class KarcherCoordinator(TimestampDataUpdateCoordinator[DeviceProperties]):
         super().__init__(
             hass,
             _LOGGER,
-            name=f"karcher_{device.sn}",
+            # HA logs this name at INFO on outages, so it must not carry the SN.
+            name=f"Kärcher {device.nickname or 'robot'}",
             update_interval=timedelta(seconds=POLL_INTERVAL_SECONDS),
             config_entry=config_entry,
         )
         self._adapter = adapter
         self._device = device
+        # The cloud account this entry took its shared adapter under (set at setup).
+        self.account_email = ""
         # Records values our tables don't describe, so an unverified model's
         # divergence shows up in diagnostics instead of vanishing into "unknown".
         self._novel = NovelValueTracker(device.support_tier)
@@ -494,6 +497,10 @@ class KarcherCoordinator(TimestampDataUpdateCoordinator[DeviceProperties]):
         # same way a successful poll does — otherwise the robot stays "unreachable"
         # and the repair issue is never cleared until a poll happens to succeed.
         self._handle_outage_end()
+        if not self.last_update_success:
+            # async_set_updated_data recovers silently; HA only logs recovery on
+            # the poll path, and log-when-unavailable wants it logged either way.
+            _LOGGER.info("%s is reachable again", self.name)
         self._last_push_receipt_ts = self.hass.loop.time()
         self._note_novel_properties(props)
         props = self.levels.props_to_canonical(props)

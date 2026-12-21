@@ -172,8 +172,8 @@ class KarcherConfigFlow(ConfigFlow, domain=DOMAIN):
         self, entry: ConfigEntry, region: str, email: str, password: str
     ) -> str | None:
         # The shared adapter is per account and keeps the region it was created
-        # with, so one robot cannot move its account to another region alone.
-        if region != entry.data[CONF_REGION] and _account_siblings(self.hass, entry):
+        # with, so this robot must agree with any other robot on the target account.
+        if any(e.data[CONF_REGION] != region for e in _account_entries(self.hass, entry, email)):
             return "region_shared_account"
         if region == entry.data[CONF_REGION]:
             # Same region: validate through the running shared session when there is
@@ -300,13 +300,13 @@ async def _fetch_devices_isolated(
     return await _login_and_get_devices(adapter, email, password)
 
 
-def _account_siblings(hass: HomeAssistant, entry: ConfigEntry) -> list[ConfigEntry]:
-    """Other entries on the same cloud account as *entry*."""
-    email = _normalize_email(entry.data[CONF_EMAIL])
+def _account_entries(hass: HomeAssistant, entry: ConfigEntry, email: str) -> list[ConfigEntry]:
+    """Entries other than *entry* on the cloud account *email*."""
+    account = _normalize_email(email)
     return [
         e
         for e in hass.config_entries.async_entries(DOMAIN)
-        if e.entry_id != entry.entry_id and _normalize_email(e.data[CONF_EMAIL]) == email
+        if e.entry_id != entry.entry_id and _normalize_email(e.data[CONF_EMAIL]) == account
     ]
 
 

@@ -87,6 +87,8 @@ a CI gate (ADR-0004).
   longer blames an unrecognized robot model — those now set up normally.
 - A cloud outage now logs one line when the robot becomes unavailable and one when it is back,
   instead of repeated warnings.
+- Setup fields explain what to enter, and the cloud-outage notice says how to tell a Kärcher
+  outage from a problem with your own connection.
 
 ### Fixed
 - Lovelace card editor: the card height field and the labels on the debug and Home Assistant

@@ -6,6 +6,9 @@
         "description": "Selectați regiunea care corespunde contului Kärcher Home. Aceasta determină serverul cloud. O puteți modifica ulterior prin Reconfigurare.",
         "data": {
           "region": "Regiune"
+        },
+        "data_description": {
+          "region": "Regiunea căreia îi aparține contul Kärcher Home. Aceasta stabilește cu ce servere cloud comunică integrarea."
         }
       },
       "credentials": {
@@ -14,6 +17,10 @@
         "data": {
           "email": "E-mail",
           "password": "Parolă"
+        },
+        "data_description": {
+          "email": "Adresa de e-mail cu care vă conectați în aplicația Kärcher Home.",
+          "password": "Parola acelui cont Kärcher Home."
         }
       },
       "device": {
@@ -21,6 +28,9 @@
         "description": "Contul dumneavoastră are mai mulți roboți. Selectați-l pe cel de adăugat.",
         "data": {
           "device_id": "Robot"
+        },
+        "data_description": {
+          "device_id": "Robotul pe care îl controlează această intrare. Adăugați din nou integrarea pentru fiecare alt robot."
         }
       },
       "reauth_confirm": {
@@ -28,6 +38,9 @@
         "description": "Sesiunea a expirat. Reintroduceți parola pentru {email}.",
         "data": {
           "password": "Parolă"
+        },
+        "data_description": {
+          "password": "Parola actuală a contului Kärcher Home."
         }
       },
       "reconfigure": {
@@ -37,6 +50,11 @@
           "region": "Regiune",
           "email": "E-mail",
           "password": "Parolă"
+        },
+        "data_description": {
+          "region": "Regiunea căreia îi aparține contul Kärcher Home. Aceasta stabilește cu ce servere cloud comunică integrarea.",
+          "email": "Adresa de e-mail a contului în care este înregistrat robotul.",
+          "password": "Parola acelui cont Kärcher Home."
         }
       }
     },
@@ -346,7 +364,7 @@
   "issues": {
     "cloud_outage_persistent": {
       "title": "Kärcher Home Robots — cloud inaccesibil",
-      "description": "Cloudul Kärcher este inaccesibil de peste o oră. De obicei este o pană temporară la furnizor, nu o problemă a rețelei dumneavoastră sau a acestei integrări. Entitățile robotului se vor reface automat la revenirea cloudului — nu este necesară nicio acțiune."
+      "description": "Cloudul Kärcher nu poate fi accesat din Home Assistant de peste o oră.\n\nDeschideți aplicația Kärcher Home. Dacă nici ea nu ajunge la robot, este o întrerupere la Kärcher: nu rămâne decât să așteptați. Dacă aplicația funcționează, verificați conexiunea la internet și DNS-ul din Home Assistant. Entitățile robotului își revin, iar această notificare dispare, imediat ce cloudul răspunde din nou."
     },
     "room_names_changed": {
       "title": "Kärcher Home Robots — nume de camere modificate",

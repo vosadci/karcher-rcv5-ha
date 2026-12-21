@@ -6,6 +6,9 @@
         "description": "Selecteer de regio die overeenkomt met je Kärcher Home-account. Dit bepaalt het cloud-eindpunt. Je kunt dit later wijzigen via Opnieuw configureren.",
         "data": {
           "region": "Regio"
+        },
+        "data_description": {
+          "region": "De regio waartoe je Kärcher Home-account behoort. Deze bepaalt met welke cloudservers de integratie praat."
         }
       },
       "credentials": {
@@ -14,6 +17,10 @@
         "data": {
           "email": "E-mail",
           "password": "Wachtwoord"
+        },
+        "data_description": {
+          "email": "Het e-mailadres waarmee je inlogt in de Kärcher Home-app.",
+          "password": "Het wachtwoord van dat Kärcher Home-account."
         }
       },
       "device": {
@@ -21,6 +28,9 @@
         "description": "Je account bevat meerdere robots. Selecteer de robot die je wilt toevoegen.",
         "data": {
           "device_id": "Robot"
+        },
+        "data_description": {
+          "device_id": "De robot die deze vermelding bestuurt. Voeg de integratie opnieuw toe voor elke andere robot."
         }
       },
       "reauth_confirm": {
@@ -28,6 +38,9 @@
         "description": "Je sessie is verlopen. Voer het wachtwoord voor {email} opnieuw in.",
         "data": {
           "password": "Wachtwoord"
+        },
+        "data_description": {
+          "password": "Het huidige wachtwoord van je Kärcher Home-account."
         }
       },
       "reconfigure": {
@@ -37,6 +50,11 @@
           "region": "Regio",
           "email": "E-mail",
           "password": "Wachtwoord"
+        },
+        "data_description": {
+          "region": "De regio waartoe je Kärcher Home-account behoort. Deze bepaalt met welke cloudservers de integratie praat.",
+          "email": "Het e-mailadres van het account waarop de robot is geregistreerd.",
+          "password": "Het wachtwoord van dat Kärcher Home-account."
         }
       }
     },
@@ -346,7 +364,7 @@
   "issues": {
     "cloud_outage_persistent": {
       "title": "Kärcher Home Robots — cloud onbereikbaar",
-      "description": "De Kärcher-cloud is al meer dan een uur onbereikbaar. Dit is meestal een tijdelijke storing bij de leverancier en geen probleem met je netwerk of deze integratie. De entiteiten van je robot herstellen automatisch zodra de cloud weer beschikbaar is — je hoeft niets te doen."
+      "description": "De Kärcher-cloud is al meer dan een uur onbereikbaar vanuit Home Assistant.\n\nOpen de Kärcher Home-app. Bereikt die de robot ook niet, dan is het een storing bij Kärcher: je kunt alleen wachten. Werkt de app wel, controleer dan de internetverbinding en DNS van Home Assistant. De entiteiten van de robot herstellen zich, en deze melding verdwijnt, zodra de cloud weer antwoordt."
     },
     "room_names_changed": {
       "title": "Kärcher Home Robots — kamernamen gewijzigd",

@@ -6,6 +6,9 @@
         "description": "Seleziona la regione corrispondente al tuo account Kärcher Home. Determina l'endpoint cloud. Potrai cambiarla in seguito con Riconfigura.",
         "data": {
           "region": "Regione"
+        },
+        "data_description": {
+          "region": "La regione a cui appartiene il tuo account Kärcher Home. Decide con quali server cloud comunica l'integrazione."
         }
       },
       "credentials": {
@@ -14,6 +17,10 @@
         "data": {
           "email": "E-mail",
           "password": "Password"
+        },
+        "data_description": {
+          "email": "L'e-mail con cui accedi all'app Kärcher Home.",
+          "password": "La password di quell'account Kärcher Home."
         }
       },
       "device": {
@@ -21,6 +28,9 @@
         "description": "Il tuo account contiene più robot. Seleziona quello da aggiungere.",
         "data": {
           "device_id": "Robot"
+        },
+        "data_description": {
+          "device_id": "Il robot controllato da questa voce. Aggiungi di nuovo l'integrazione per ogni altro robot."
         }
       },
       "reauth_confirm": {
@@ -28,6 +38,9 @@
         "description": "La tua sessione è scaduta. Reinserisci la password per {email}.",
         "data": {
           "password": "Password"
+        },
+        "data_description": {
+          "password": "La password attuale del tuo account Kärcher Home."
         }
       },
       "reconfigure": {
@@ -37,6 +50,11 @@
           "region": "Regione",
           "email": "E-mail",
           "password": "Password"
+        },
+        "data_description": {
+          "region": "La regione a cui appartiene il tuo account Kärcher Home. Decide con quali server cloud comunica l'integrazione.",
+          "email": "L'e-mail dell'account con cui è registrato il robot.",
+          "password": "La password di quell'account Kärcher Home."
         }
       }
     },
@@ -346,7 +364,7 @@
   "issues": {
     "cloud_outage_persistent": {
       "title": "Kärcher Home Robots — cloud non raggiungibile",
-      "description": "Il cloud Kärcher non è raggiungibile da oltre un'ora. Di solito si tratta di un'interruzione temporanea del fornitore e non di un problema della tua rete o di questa integrazione. Le entità del robot verranno ripristinate automaticamente al ritorno del cloud — non è richiesta alcuna azione."
+      "description": "Il cloud Kärcher non è raggiungibile da Home Assistant da oltre un'ora.\n\nApri l'app Kärcher Home. Se nemmeno lei raggiunge il robot, è un disservizio di Kärcher: non resta che aspettare. Se l'app funziona, controlla la connessione internet e il DNS di Home Assistant. Le entità del robot si ripristinano, e questo avviso scompare, non appena il cloud risponde di nuovo."
     },
     "room_names_changed": {
       "title": "Kärcher Home Robots — nomi delle stanze modificati",

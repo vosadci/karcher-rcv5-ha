@@ -6,6 +6,9 @@
         "description": "Wählen Sie die Region, die zu Ihrem Kärcher Home-Konto passt. Sie bestimmt den Cloud-Endpunkt. Sie können sie später über „Neu konfigurieren“ ändern.",
         "data": {
           "region": "Region"
+        },
+        "data_description": {
+          "region": "Die Region, zu der Ihr Kärcher Home-Konto gehört. Sie legt fest, mit welchen Cloud-Servern die Integration spricht."
         }
       },
       "credentials": {
@@ -14,6 +17,10 @@
         "data": {
           "email": "E-Mail",
           "password": "Passwort"
+        },
+        "data_description": {
+          "email": "Die E-Mail-Adresse, mit der Sie sich in der Kärcher Home-App anmelden.",
+          "password": "Das Passwort für dieses Kärcher Home-Konto."
         }
       },
       "device": {
@@ -21,6 +28,9 @@
         "description": "Ihr Konto enthält mehrere Roboter. Wählen Sie den hinzuzufügenden aus.",
         "data": {
           "device_id": "Roboter"
+        },
+        "data_description": {
+          "device_id": "Der Roboter, den dieser Eintrag steuert. Fügen Sie die Integration für jeden weiteren Roboter erneut hinzu."
         }
       },
       "reauth_confirm": {
@@ -28,6 +38,9 @@
         "description": "Ihre Sitzung ist abgelaufen. Geben Sie das Passwort für {email} erneut ein.",
         "data": {
           "password": "Passwort"
+        },
+        "data_description": {
+          "password": "Das aktuelle Passwort für Ihr Kärcher Home-Konto."
         }
       },
       "reconfigure": {
@@ -37,6 +50,11 @@
           "region": "Region",
           "email": "E-Mail",
           "password": "Passwort"
+        },
+        "data_description": {
+          "region": "Die Region, zu der Ihr Kärcher Home-Konto gehört. Sie legt fest, mit welchen Cloud-Servern die Integration spricht.",
+          "email": "Die E-Mail-Adresse des Kontos, unter dem der Roboter registriert ist.",
+          "password": "Das Passwort für dieses Kärcher Home-Konto."
         }
       }
     },
@@ -346,7 +364,7 @@
   "issues": {
     "cloud_outage_persistent": {
       "title": "Kärcher Home Robots — Cloud nicht erreichbar",
-      "description": "Die Kärcher-Cloud ist seit über einer Stunde nicht erreichbar. Dies ist in der Regel eine vorübergehende Störung beim Anbieter und kein Problem mit Ihrem Netzwerk oder dieser Integration. Die Entitäten Ihres Roboters werden automatisch wiederhergestellt, sobald die Cloud wieder verfügbar ist — es ist keine Aktion erforderlich."
+      "description": "Die Kärcher-Cloud ist von Home Assistant aus seit über einer Stunde nicht erreichbar.\n\nÖffnen Sie die Kärcher Home-App. Erreicht auch sie den Roboter nicht, liegt eine Störung bei Kärcher vor: Sie können nur abwarten. Funktioniert die App, prüfen Sie die Internetverbindung und das DNS von Home Assistant. Die Entitäten des Roboters erholen sich, und dieser Hinweis verschwindet, sobald die Cloud wieder antwortet."
     },
     "room_names_changed": {
       "title": "Kärcher Home Robots — Raumnamen geändert",

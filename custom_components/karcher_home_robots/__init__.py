@@ -402,6 +402,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     except Exception:
         await release_adapter(hass, email)
         raise
+    # Reconfigure saves a new email before the reload, so unload must release by
+    # the email this setup took the adapter under, not by entry.data.
+    coordinator.account_email = email
     entry.runtime_data = coordinator
 
     # HA skips async_unload_entry for an entry whose setup raised, so a platform that
@@ -421,9 +424,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unloaded:
         coordinator: KarcherCoordinator = entry.runtime_data
-        email = entry.data[CONF_EMAIL]
         await coordinator.async_shutdown()
-        await release_adapter(hass, email)
+        await release_adapter(hass, coordinator.account_email)
     return unloaded
 
 

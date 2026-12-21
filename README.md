@@ -322,7 +322,7 @@ The robot's name, and its state with the current room — `Cleaning · Kitchen`.
 ## How Data Updates
 
 - **Push first.** The robot pushes every state change over MQTT, so status, battery and room changes show up almost at once.
-- **Poll as a fallback.** Every 30 seconds the integration also reads the robot's state over the cloud REST API. This catches anything a dropped push missed.
+- **Poll as a fallback.** Every 30 seconds the integration also asks the robot for its state through the cloud. This catches anything a dropped push missed.
 - **Map.** While the robot is cleaning or returning, the map refreshes about every 10 seconds (5 seconds on models that need a fresh upload each time). When it is idle, the map only changes after the robot builds a new one.
 - **Outages.** One failed poll is ignored. After two in a row, the entities become unavailable and the log says so once. After an hour, a repair issue appears. Both clear on their own once the cloud answers again.
 
@@ -390,7 +390,7 @@ automation:
     actions:
       - action: notify.notify
         data:
-          message: "Robot stopped: {{ states('sensor.my_robot_robot_status') }}"
+          message: "Robot stopped: {{ state_translated('sensor.my_robot_robot_status') }}"
 ```
 
 ---

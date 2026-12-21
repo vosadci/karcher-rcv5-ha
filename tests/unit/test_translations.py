@@ -186,3 +186,12 @@ def test_error_keys_have_a_string() -> None:
     assert keys, "no error_key= found; the scan is broken"
     missing = sorted(k for k in keys if k not in messages)
     assert not missing, f"error_key values missing from strings.json: {missing}"
+
+
+def test_every_config_field_has_a_description() -> None:
+    """Quality-scale config-flow: each field carries a data_description."""
+    steps = _load(_STRINGS)["config"]["step"]
+    for name, step in steps.items():
+        fields = set(step.get("data", {}))
+        described = set(step.get("data_description", {}))
+        assert fields == described, f"step {name!r}: fields {sorted(fields)} != {sorted(described)}"

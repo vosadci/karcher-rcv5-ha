@@ -16,10 +16,10 @@ rules:
     comment: coordinator.py, entity.py, const.py, adapter.py, exceptions.py, _types.py all implemented.
   config-flow:
     status: done
-    comment: Three-step config flow (region → credentials → optional device picker) plus reauth implemented in config_flow.py.
+    comment: UI setup (region → credentials → device picker), reauth and reconfigure; every field has a data_description (enforced by tests/unit/test_translations.py).
   config-flow-test-coverage:
     status: done
-    comment: tests/integration/test_config_flow.py covers happy path, auth failure, no-devices, multi-device, reauth.
+    comment: tests/integration/test_config_flow.py covers user, device, reauth and reconfigure; each error case fixes the input and finishes the flow.
   dependency-transparency:
     status: done
     comment: karcher-home==0.5.1 exact pin in both pyproject.toml and manifest.json requirements.
@@ -71,7 +71,7 @@ rules:
     comment: Bad input raises ServiceValidationError; coordinator actions (@_action) map cloud ClientError to HomeAssistantError.
   config-entry-unloading:
     status: done
-    comment: async_unload_entry unloads platforms, calls coordinator.async_shutdown(), adapter.close().
+    comment: async_unload_entry unloads platforms, shuts the coordinator down and releases the refcounted shared adapter.
   docs-configuration-parameters:
     status: done
     comment: Config flow field documentation (region, email, password, device) added to README.md.
@@ -86,7 +86,7 @@ rules:
     comment: "@vosadci listed in manifest.json codeowners and .github/CODEOWNERS."
   log-when-unavailable:
     status: done
-    comment: Cloud outages raise UpdateFailedUnreachable, so DataUpdateCoordinator logs loss and recovery once each at INFO.
+    comment: Outages raise UpdateFailedUnreachable, so HA logs the loss once at INFO; recovery is logged once at INFO by HA on a poll, or by _handle_push on a push.
   parallel-updates:
     status: done
     comment: PARALLEL_UPDATES set in every platform module (0 for read-only platforms, 1 for command platforms).
@@ -153,13 +153,13 @@ rules:
     comment: Every raised HA exception uses translation_domain/translation_key (English messages in strings.json); tests/unit/test_translations.py enforces it.
   icon-translations:
     status: done
-    comment: icons.json provides icons for entities without a device class.
+    comment: No entity sets an icon in Python; entities that need their own icon get it from icons.json (others use their device-class icon).
   reconfiguration-flow:
     status: done
     comment: async_step_reconfigure changes region and credentials in place; refuses an account without this robot.
   repair-issues:
     status: done
-    comment: Cloud outage repair issue (FR-OF-6/7, P4-11) and migration failure repair issue (FR-MG-5a, P4-2) implemented.
+    comment: Issues for a prolonged cloud outage, changed room names, and an unlisted or unverified robot model, each telling the user what to do.
   stale-devices:
     status: exempt
     comment: A single, fixed robot per config entry that lives and goes with the entry (the rule's own exemption).

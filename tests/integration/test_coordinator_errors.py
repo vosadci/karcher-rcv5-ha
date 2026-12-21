@@ -1009,14 +1009,22 @@ _ACTIONS: list[tuple[str, str, tuple[Any, ...]]] = [
 ]
 
 
-@pytest.mark.parametrize("error", [TransientError("down"), PermanentError("refused")])
+@pytest.mark.parametrize(
+    ("error", "key"),
+    [
+        (TransientError("down"), "command_unreachable"),
+        (PermanentError("refused"), "command_rejected"),
+    ],
+)
 @pytest.mark.parametrize(("adapter_method", "action", "args"), _ACTIONS)
 async def test_cloud_failure_in_action_raises_home_assistant_error(
     hass: HomeAssistant,
+    *,
     adapter_method: str,
     action: str,
     args: tuple[Any, ...],
     error: Exception,
+    key: str,
 ) -> None:
     fake = FakeAdapter(props=make_props(current_map_id="1"), rooms=TEST_ROOMS)
     entry = await _setup(hass, fake)
@@ -1027,6 +1035,7 @@ async def test_cloud_failure_in_action_raises_home_assistant_error(
 
     assert not isinstance(raised.value, ServiceValidationError)
     assert raised.value.__cause__ is error
+    assert raised.value.translation_key == key
 
 
 async def test_vacuum_start_cloud_failure_reaches_caller_as_home_assistant_error(
