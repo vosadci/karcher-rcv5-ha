@@ -12,7 +12,7 @@ a CI gate (ADR-0004).
 
 ## [Unreleased]
 
-### Phase: 6 — Map polish, reconnect hardening, and pinch-zoom/pan
+## [2.6.0] — 2026-12-21
 
 ### Added
 - Station status sensor (idle, self-cleaning, drying, emptying dust) and a drying-time-left
