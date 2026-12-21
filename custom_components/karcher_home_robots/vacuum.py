@@ -28,7 +28,7 @@ from homeassistant.helpers.entity_registry import EventEntityRegistryUpdatedData
 
 from ._levels import attribute_level, raw_level
 from ._types import DeviceProperties
-from .const import CLEANING_MODE_MOP, POWER_TO_WIND, WATER_LEVEL_VALUES, WIND_TO_POWER
+from .const import CLEANING_MODE_MOP, DOMAIN, POWER_TO_WIND, WATER_LEVEL_VALUES, WIND_TO_POWER
 from .coordinator import KarcherCoordinator
 from .entity import KarcherEntity
 from .state import VacuumState, derive_vacuum_state
@@ -417,10 +417,17 @@ class KarcherVacuum(KarcherEntity, StateVacuumEntity):
     async def async_set_fan_speed(self, fan_speed: str, **kwargs: Any) -> None:
         data = self._data
         if data is not None and data.mode == CLEANING_MODE_MOP:
-            raise ServiceValidationError("Fan speed is unavailable in Mop-only mode")
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="fan_speed_mop_only",
+            )
         wind = POWER_TO_WIND.get(fan_speed)
         if wind is None:
-            raise ServiceValidationError(f"Unknown fan speed {fan_speed!r}")
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="unknown_fan_speed",
+                translation_placeholders={"option": fan_speed},
+            )
         await self.coordinator.async_set_property({"wind": wind})
 
     async def async_send_command(
@@ -469,9 +476,15 @@ class KarcherVacuum(KarcherEntity, StateVacuumEntity):
         if isinstance(params, list) and len(params) == 1 and isinstance(params[0], dict):
             params = params[0]
         if not isinstance(params, dict):
-            raise ServiceValidationError("app_zone_clean requires a rect_px parameter")
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="zone_rect_missing",
+            )
         rect = params.get("rect_px")
         if not isinstance(rect, (list, tuple)) or len(rect) != _RECT_PX_LEN:
-            raise ServiceValidationError("rect_px must be [x0, y0, x1, y1]")
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="zone_rect_invalid",
+            )
         x0, y0, x1, y1 = (float(v) for v in rect)
         await self.coordinator.async_zone_clean((x0, y0, x1, y1))

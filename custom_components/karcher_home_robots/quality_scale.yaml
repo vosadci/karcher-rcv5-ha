@@ -4,10 +4,10 @@ rules:
   # ---------------------------------------------------------------------------
   action-setup:
     status: done
-    comment: Vacuum platform registers start/pause/stop/return_to_base/locate/send_command via StateVacuumEntity; no custom action registration needed.
+    comment: The three integration services are registered once in async_setup and stay registered when entries unload.
   appropriate-polling:
     status: done
-    comment: Coordinator polls every 30 s with MQTT push as primary; REST poll is fallback only.
+    comment: MQTT push is primary; the coordinator polls every POLL_INTERVAL_SECONDS (30 s) as a fallback.
   brands:
     status: done
     comment: brand/icon.png present in-package; served natively by HA ≥ 2026.3 (P0-12, P4-10).
@@ -16,16 +16,19 @@ rules:
     comment: coordinator.py, entity.py, const.py, adapter.py, exceptions.py, _types.py all implemented.
   config-flow:
     status: done
-    comment: Three-step config flow (region → credentials → optional device picker) plus reauth implemented in config_flow.py.
+    comment: UI setup (region → credentials → device picker), reauth and reconfigure; every field has a data_description (enforced by tests/unit/test_translations.py).
   config-flow-test-coverage:
     status: done
-    comment: tests/integration/test_config_flow.py covers happy path, auth failure, no-devices, multi-device, reauth.
+    comment: tests/integration/test_config_flow.py covers user, device, reauth and reconfigure; each error case fixes the input and finishes the flow.
   dependency-transparency:
     status: done
     comment: karcher-home==0.5.1 exact pin in both pyproject.toml and manifest.json requirements.
   docs-actions:
     status: done
-    comment: Vacuum actions (start, pause, stop, return_to_base, locate, send_command) documented in README.md.
+    comment: README.md §Entities documents the three integration services alongside the standard vacuum actions.
+  docs-conditions:
+    status: exempt
+    comment: The integration provides no conditions.
   docs-high-level-description:
     status: done
     comment: README.md has a plain-language description of what the integration does.
@@ -34,7 +37,10 @@ rules:
     comment: README.md §Installation covers HACS and manual paths.
   docs-removal-instructions:
     status: done
-    comment: README.md §Removal documents how to delete the integration and clean up.
+    comment: README.md §Removal covers deleting entries, files and the Lovelace resource.
+  docs-triggers:
+    status: exempt
+    comment: The integration provides no triggers.
   entity-event-setup:
     status: done
     comment: Coordinator subscribed to MQTT push in coordinator.async_setup(); entities use async_write_ha_state via DataUpdateCoordinator listener.
@@ -62,10 +68,10 @@ rules:
   # ---------------------------------------------------------------------------
   action-exceptions:
     status: done
-    comment: async_set_fan_speed, async_select_option on all select entities raise ServiceValidationError on invalid input; send_command passes through ClientError hierarchy.
+    comment: Bad input raises ServiceValidationError; coordinator actions (@_action) map cloud ClientError to HomeAssistantError.
   config-entry-unloading:
     status: done
-    comment: async_unload_entry unloads platforms, calls coordinator.async_shutdown(), adapter.close().
+    comment: async_unload_entry unloads platforms, shuts the coordinator down and releases the refcounted shared adapter.
   docs-configuration-parameters:
     status: done
     comment: Config flow field documentation (region, email, password, device) added to README.md.
@@ -80,16 +86,16 @@ rules:
     comment: "@vosadci listed in manifest.json codeowners and .github/CODEOWNERS."
   log-when-unavailable:
     status: done
-    comment: Coordinator logs at WARNING on first unavailability transition (FR-OF-8, _handle_outage_start).
+    comment: Outages raise UpdateFailedUnreachable, so HA logs the loss once at INFO; recovery is logged once at INFO by HA on a poll, or by _handle_push on a push.
   parallel-updates:
     status: done
-    comment: PARALLEL_UPDATES set on all platform modules (vacuum=1, sensor=0, binary_sensor=0, select=1, image=0).
+    comment: PARALLEL_UPDATES set in every platform module (0 for read-only platforms, 1 for command platforms).
   reauthentication-flow:
     status: done
     comment: Reauth flow collects password only; silent reauth with backoff (FR-A-8, FR-A-8a, FR-A-8b) in adapter.py.
   test-coverage:
     status: done
-    comment: Phase-graduated gate in coverage_gate.py; 70% line / 60% branch floor enforced at Phase 3 exit.
+    comment: Every module above 95%; tests/tools/coverage_gate.py enforces it per module (HA_MODULE_FLOOR).
 
   # ---------------------------------------------------------------------------
   # Gold
@@ -102,34 +108,34 @@ rules:
     comment: diagnostics.py implements async_get_config_entry_diagnostics with redaction (FR-D-1, FR-D-2); _REDACT covers password, token, nonce, email, sn, serial, mac, device_id.
   discovery:
     status: exempt
-    comment: RCV5 has no LAN discovery protocol; cloud-only device with no mDNS/SSDP/ZeroConf.
+    comment: The robot advertises nothing on the LAN and talks only to its cloud (maintainer-confirmed 2026-12-21), so there is nothing to discover.
   discovery-update-info:
     status: exempt
-    comment: No LAN discovery; network address of the device is irrelevant to the integration.
+    comment: No discovery, so no discovered network info to update.
   docs-data-update:
     status: done
-    comment: README.md §Architecture documents push-first / poll-fallback update model.
+    comment: README.md §How Data Updates covers MQTT push, the 30 s poll fallback, map refresh and outages.
   docs-examples:
     status: done
-    comment: README.md §Automations has examples (start clean on schedule, notify on error).
+    comment: README.md §Automation Examples has three automations (empty house, room clean, fault alert).
   docs-known-limitations:
     status: done
-    comment: README.md §Known limitations lists cloud-only, single-device-per-entry, no map image until Phase 5.
+    comment: README.md §Known Limitations covers cloud-only, one robot per entry, map after first clean, 2.4 GHz, schedules, no-go zones.
   docs-supported-devices:
     status: done
-    comment: README.md §Supported devices lists RCV5 / RCV5 S.
+    comment: README.md §Supported Models lists each model with its support tier (generated from _model_profile.py).
   docs-supported-functions:
     status: done
-    comment: README.md §Entities and actions table lists all entities and services.
+    comment: README.md §Entities lists entities per platform and what each does; §Supported Models says which robots have them.
   docs-troubleshooting:
     status: done
-    comment: README.md §Troubleshooting covers reauth, offline robot, CA rotation.
+    comment: README.md §Troubleshooting covers login and region, reauth, unparsable devices, unavailable entities, rooms, fan speed, map and card issues.
   docs-use-cases:
     status: done
-    comment: README.md §Use cases covers room cleaning via Apple Home and schedule automations.
+    comment: README.md §Use Cases.
   dynamic-devices:
     status: exempt
-    comment: One RCV5 per config entry by design; no dynamic device addition at runtime.
+    comment: A single, fixed robot per config entry that lives and goes with the entry (the rule's own exemption).
   entity-category:
     status: done
     comment: cleaning_area and cleaning_time sensors have EntityCategory.DIAGNOSTIC.
@@ -138,25 +144,25 @@ rules:
     comment: Battery → SensorDeviceClass.BATTERY, error → BinarySensorDeviceClass.PROBLEM, area/time have correct device classes.
   entity-disabled-by-default:
     status: done
-    comment: Water-level select has entity_registry_enabled_default=False.
+    comment: The manual drive buttons have entity_registry_enabled_default=False.
   entity-translations:
     status: done
     comment: strings.json / translations/en.json populated with all entity names and states.
   exception-translations:
     status: done
-    comment: Translatable error strings for reauth and config-flow errors in strings.json.
+    comment: Every raised HA exception uses translation_domain/translation_key (English messages in strings.json); tests/unit/test_translations.py enforces it.
   icon-translations:
-    status: todo
-    comment: icons.json with entity-state icons not yet added; deferred to post-Phase-4 cleanup.
+    status: done
+    comment: No entity sets an icon in Python; entities that need their own icon get it from icons.json (others use their device-class icon).
   reconfiguration-flow:
-    status: todo
-    comment: Reconfigure flow (change region/credentials without re-adding) not yet implemented; deferred post-Silver.
+    status: done
+    comment: async_step_reconfigure changes region and credentials in place; refuses an account without this robot.
   repair-issues:
     status: done
-    comment: Cloud outage repair issue (FR-OF-6/7, P4-11) and migration failure repair issue (FR-MG-5a, P4-2) implemented.
+    comment: Issues for a prolonged cloud outage, changed room names, and an unlisted or unverified robot model, each telling the user what to do.
   stale-devices:
     status: exempt
-    comment: One fixed device per config entry; stale-device cleanup is not applicable.
+    comment: A single, fixed robot per config entry that lives and goes with the entry (the rule's own exemption).
 
   # ---------------------------------------------------------------------------
   # Platinum

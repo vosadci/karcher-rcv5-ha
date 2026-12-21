@@ -109,16 +109,29 @@ def _coordinator_for_call(
         coordinator: KarcherCoordinator | None = getattr(entry, "runtime_data", None)
         if coordinator is not None:
             loaded.append((entry, coordinator))
+    if not loaded:
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="no_robot_loaded",
+        )
 
     device_id: str | None = call.data.get("device_id")
     if device_id is not None:
         device = dr.async_get(hass).async_get(device_id)
         if device is None:
-            raise ServiceValidationError(f"Unknown device_id {device_id!r}")
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="unknown_device",
+                translation_placeholders={"device_id": device_id},
+            )
         for entry, coordinator in loaded:
             if device.config_entry_id == entry.entry_id:
                 return coordinator
-        raise ServiceValidationError(f"Device {device_id!r} is not a loaded Kärcher robot")
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="device_not_loaded",
+            translation_placeholders={"device_id": device_id},
+        )
 
     matching = [
         coordinator
@@ -128,14 +141,18 @@ def _coordinator_for_call(
     if len(matching) == 1:
         return matching[0]
     if not matching:
-        raise ServiceValidationError("No robot matches the given room ids")
-    raise ServiceValidationError("Multiple robots match; pass device_id to disambiguate")
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="no_robot_for_rooms",
+        )
+    raise ServiceValidationError(
+        translation_domain=DOMAIN,
+        translation_key="multiple_robots_for_rooms",
+    )
 
 
 def _register_services(hass: HomeAssistant) -> None:
-    """Register integration-level services (idempotent — safe to call per entry setup)."""
-    if hass.services.has_service(DOMAIN, _SERVICE_SET_ROOM_PREFERENCE):
-        return
+    """Register integration-level services once, from async_setup."""
 
     async def handle_set_room_preference(call: ServiceCall) -> None:
         room_order: list[int] = call.data["room_order"]
@@ -238,6 +255,7 @@ def _delete_orphan_repairs(hass: HomeAssistant, removed_entry_id: str | None = N
 
 async def async_setup(hass: HomeAssistant, config: dict[str, object]) -> bool:
     _delete_orphan_repairs(hass)
+    _register_services(hass)
 
     async def _on_started(_event: Event) -> None:
         await _register_lovelace_resource(hass)
@@ -291,11 +309,23 @@ async def _build_coordinator(
         snapshot = adapter.get_endpoint_snapshot()
         devices = await adapter.get_devices()
     except AuthError as exc:
-        raise ConfigEntryAuthFailed(str(exc)) from exc
+        raise ConfigEntryAuthFailed(
+            translation_domain=DOMAIN,
+            translation_key="auth_failed",
+            translation_placeholders={"error": str(exc)},
+        ) from exc
     except PermanentError as exc:
-        raise ConfigEntryError(str(exc)) from exc
+        raise ConfigEntryError(
+            translation_domain=DOMAIN,
+            translation_key="cloud_error",
+            translation_placeholders={"error": str(exc)},
+        ) from exc
     except TransientError as exc:
-        raise ConfigEntryNotReady(str(exc)) from exc
+        raise ConfigEntryNotReady(
+            translation_domain=DOMAIN,
+            translation_key="setup_unreachable",
+            translation_placeholders={"error": str(exc)},
+        ) from exc
 
     # Persist endpoint snapshot so HA restart can reconnect without re-running region-discovery.
     if snapshot != entry.data.get("region_endpoint_snapshot"):
@@ -305,7 +335,11 @@ async def _build_coordinator(
 
     device = next((d for d in devices if d.device_id == device_id), None)
     if device is None:
-        raise ConfigEntryError(f"Device {device_id} not found on account")
+        raise ConfigEntryError(
+            translation_domain=DOMAIN,
+            translation_key="device_not_on_account",
+            translation_placeholders={"device_id": device_id},
+        )
 
     coordinator = KarcherCoordinator(hass, adapter, device, config_entry=entry)
     try:
@@ -339,11 +373,23 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             hass, email, password, region, endpoint_snapshot=stored_snapshot
         )
     except AuthError as exc:
-        raise ConfigEntryAuthFailed(str(exc)) from exc
+        raise ConfigEntryAuthFailed(
+            translation_domain=DOMAIN,
+            translation_key="auth_failed",
+            translation_placeholders={"error": str(exc)},
+        ) from exc
     except PermanentError as exc:
-        raise ConfigEntryError(str(exc)) from exc
+        raise ConfigEntryError(
+            translation_domain=DOMAIN,
+            translation_key="cloud_error",
+            translation_placeholders={"error": str(exc)},
+        ) from exc
     except TransientError as exc:
-        raise ConfigEntryNotReady(str(exc)) from exc
+        raise ConfigEntryNotReady(
+            translation_domain=DOMAIN,
+            translation_key="setup_unreachable",
+            translation_placeholders={"error": str(exc)},
+        ) from exc
 
     # One release path for the refcount get_or_create_adapter just took. Every
     # failure past this point must give it back — including exceptions outside the
@@ -356,9 +402,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     except Exception:
         await release_adapter(hass, email)
         raise
+    # Reconfigure saves a new email before the reload, so unload must release by
+    # the email this setup took the adapter under, not by entry.data.
+    coordinator.account_email = email
     entry.runtime_data = coordinator
-
-    _register_services(hass)
 
     # HA skips async_unload_entry for an entry whose setup raised, so a platform that
     # fails to import (e.g. a core symbol moved) would leak the coordinator's MQTT
@@ -377,19 +424,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unloaded:
         coordinator: KarcherCoordinator = entry.runtime_data
-        email = entry.data[CONF_EMAIL]
         await coordinator.async_shutdown()
-        await release_adapter(hass, email)
-        # The entry being unloaded is still in async_entries() at this point, so
-        # filter it out to detect that it was the last one — otherwise the domain
-        # services would never be removed.
-        remaining = [
-            e for e in hass.config_entries.async_entries(DOMAIN) if e.entry_id != entry.entry_id
-        ]
-        if not remaining:
-            hass.services.async_remove(DOMAIN, _SERVICE_SET_ROOM_PREFERENCE)
-            hass.services.async_remove(DOMAIN, _SERVICE_SET_ROOM_SELECTION)
-            hass.services.async_remove(DOMAIN, _SERVICE_REFRESH_PREFERENCES)
+        await release_adapter(hass, coordinator.account_email)
     return unloaded
 
 

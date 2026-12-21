@@ -442,7 +442,7 @@ async def test_connectivity_sensor_off_during_outage(hass: HomeAssistant) -> Non
     coordinator = entry.runtime_data
     entity = KarcherConnectivitySensor(coordinator)
 
-    coordinator._handle_outage_start(TransientError("cloud down"))
+    coordinator._handle_outage_start()
     assert entity.is_on is False
 
     coordinator._handle_outage_end()

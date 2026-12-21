@@ -3,9 +3,12 @@
     "step": {
       "user": {
         "title": "Kärcher Home Robots — Region",
-        "description": "Select the region that matches your Kärcher Home account. This determines the cloud endpoint and cannot be changed after setup.",
+        "description": "Select the region that matches your Kärcher Home account. This determines the cloud endpoint. You can change it later with Reconfigure.",
         "data": {
           "region": "Region"
+        },
+        "data_description": {
+          "region": "The region your Kärcher Home account belongs to. It decides which cloud servers the integration talks to."
         }
       },
       "credentials": {
@@ -14,6 +17,10 @@
         "data": {
           "email": "Email",
           "password": "Password"
+        },
+        "data_description": {
+          "email": "The email you sign in to the Kärcher Home app with.",
+          "password": "The password for that Kärcher Home account."
         }
       },
       "device": {
@@ -21,6 +28,9 @@
         "description": "Your account has multiple robots. Select the one to add.",
         "data": {
           "device_id": "Robot"
+        },
+        "data_description": {
+          "device_id": "The robot this entry controls. Add the integration again for each other robot."
         }
       },
       "reauth_confirm": {
@@ -28,6 +38,23 @@
         "description": "Your session has expired. Re-enter the password for {email}.",
         "data": {
           "password": "Password"
+        },
+        "data_description": {
+          "password": "The current password for your Kärcher Home account."
+        }
+      },
+      "reconfigure": {
+        "title": "Kärcher Home Robots — Reconfigure",
+        "description": "Change the region or the account this robot signs in with. The robot itself stays the same.",
+        "data": {
+          "region": "Region",
+          "email": "Email",
+          "password": "Password"
+        },
+        "data_description": {
+          "region": "The region your Kärcher Home account belongs to. It decides which cloud servers the integration talks to.",
+          "email": "The email of the account the robot is registered to.",
+          "password": "The password for that Kärcher Home account."
         }
       }
     },
@@ -36,12 +63,15 @@
       "cannot_connect": "Could not connect to the Kärcher cloud. Check your network and try again.",
       "no_devices": "No robots found on this account. Make sure the robot is registered in the Kärcher Home app.",
       "malformed_device": "The Kärcher cloud returned a device this integration couldn't read, which blocks setup for every robot on the account. An unrecognized robot model is not the cause — those set up normally. Please report this on GitHub.",
-      "unknown": "An unexpected error occurred. Check the Home Assistant logs for details."
+      "unknown": "An unexpected error occurred. Check the Home Assistant logs for details.",
+      "robot_not_on_account": "This robot is not on that account. Use the account the robot is registered to in the Kärcher Home app.",
+      "region_shared_account": "Other robots use this account, so its region can't be changed for one robot. Remove the other robots first, or keep the current region."
     },
     "abort": {
       "already_configured": "This robot is already configured.",
       "device_not_found": "The selected device could not be found. Please restart the flow.",
-      "reauth_successful": "Re-authentication was successful."
+      "reauth_successful": "Re-authentication was successful.",
+      "reconfigure_successful": "Reconfiguration was successful."
     }
   },
   "entity": {
@@ -334,7 +364,7 @@
   "issues": {
     "cloud_outage_persistent": {
       "title": "Kärcher Home Robots — cloud unreachable",
-      "description": "The Kärcher cloud has been unreachable for over an hour. This is usually a temporary vendor outage rather than a problem with your network or this integration. Your robot's entities will recover automatically when the cloud returns — no action is required."
+      "description": "The Kärcher cloud has been unreachable from Home Assistant for over an hour.\n\nOpen the Kärcher Home app. If it can't reach the robot either, this is a Kärcher outage: nothing to do but wait. If the app works, check Home Assistant's internet connection and DNS. The robot's entities recover, and this notice clears, as soon as the cloud answers again."
     },
     "room_names_changed": {
       "title": "Kärcher Home Robots — room names changed",
@@ -347,6 +377,89 @@
     "model_support_unlisted": {
       "title": "Kärcher Home Robots — model not on our list",
       "description": "Your robot reports product ID {product_id}, which is not on this integration's list of known models. It has been set up anyway, with the full set of entities, and should work normally.\n\nPlease open a GitHub issue with that product ID and the model name printed on the robot, so it can be added. That is all it takes. This notice disappears once the model is on the list."
+    }
+  },
+  "exceptions": {
+    "no_robot_loaded": {
+      "message": "No Kärcher robot is loaded"
+    },
+    "unknown_device": {
+      "message": "Unknown device_id {device_id}"
+    },
+    "device_not_loaded": {
+      "message": "Device {device_id} is not a loaded Kärcher robot"
+    },
+    "no_robot_for_rooms": {
+      "message": "No robot matches the given room IDs"
+    },
+    "multiple_robots_for_rooms": {
+      "message": "Multiple robots match these room IDs; pass device_id to pick one"
+    },
+    "auth_failed": {
+      "message": "The Kärcher account rejected the login: {error}"
+    },
+    "cloud_error": {
+      "message": "The Kärcher cloud returned an error: {error}"
+    },
+    "setup_unreachable": {
+      "message": "Could not reach the Kärcher cloud: {error}"
+    },
+    "device_not_on_account": {
+      "message": "Robot {device_id} is not on this Kärcher account"
+    },
+    "update_unreachable": {
+      "message": "Could not reach the robot through the Kärcher cloud: {error}"
+    },
+    "update_failed": {
+      "message": "Could not read the robot's status: {error}"
+    },
+    "command_unreachable": {
+      "message": "Could not reach the robot through the Kärcher cloud"
+    },
+    "command_rejected": {
+      "message": "The Kärcher cloud rejected the request"
+    },
+    "no_map": {
+      "message": "No map loaded yet"
+    },
+    "no_rooms_checked": {
+      "message": "No rooms checked for Custom clean"
+    },
+    "preferences_not_loaded": {
+      "message": "Room preferences are not loaded yet"
+    },
+    "room_not_in_preferences": {
+      "message": "Room {room_id} is not in the preference list"
+    },
+    "unknown_room": {
+      "message": "Room {room} is not in the room list"
+    },
+    "unknown_cleaning_mode": {
+      "message": "Unknown cleaning mode {option}"
+    },
+    "unknown_power_level": {
+      "message": "Unknown power level {option}"
+    },
+    "unknown_repeat_value": {
+      "message": "Unknown repeat value {option}"
+    },
+    "unknown_water_level": {
+      "message": "Unknown water level {option}"
+    },
+    "unknown_fan_speed": {
+      "message": "Unknown fan speed {option}"
+    },
+    "mop_not_attached": {
+      "message": "Mop attachment not present; cannot select mode {option}"
+    },
+    "fan_speed_mop_only": {
+      "message": "Fan speed is unavailable in Mop-only mode"
+    },
+    "zone_rect_missing": {
+      "message": "app_zone_clean requires a rect_px parameter"
+    },
+    "zone_rect_invalid": {
+      "message": "rect_px must be [x0, y0, x1, y1]"
     }
   }
 }

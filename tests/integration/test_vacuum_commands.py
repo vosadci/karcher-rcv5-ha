@@ -3,10 +3,14 @@
 
 from __future__ import annotations
 
+from typing import Any
+
+import pytest
 from custom_components.karcher_home_robots.adapter import Room
 from custom_components.karcher_home_robots.const import DOMAIN
 from custom_components.karcher_home_robots.vacuum import KarcherVacuum
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from pytest_homeassistant.common import MockConfigEntry
@@ -590,3 +594,78 @@ async def test_segments_issue_clears_when_rooms_recover(hass: HomeAssistant) -> 
     await hass.async_block_till_done()
 
     assert _segments_issue(hass, issue_id) is None
+
+
+async def test_start_paused_zone_clean_resumes_via_zone(hass: HomeAssistant) -> None:
+    fake = FakeAdapter(props=make_props(work_mode=31, status=0, charge_state=0))
+    await _setup(hass, fake)
+
+    await hass.services.async_call(
+        "vacuum", "start", {"entity_id": "vacuum.test_robot_vacuum"}, blocking=True
+    )
+
+    assert fake.commands_sent == [("set_zone_clean", {"ctrl_value": 1})]
+
+
+async def test_pause_during_zone_clean_pauses_via_zone(hass: HomeAssistant) -> None:
+    fake = FakeAdapter(props=make_props(work_mode=30, status=0, charge_state=0))
+    await _setup(hass, fake)
+
+    await hass.services.async_call(
+        "vacuum", "pause", {"entity_id": "vacuum.test_robot_vacuum"}, blocking=True
+    )
+
+    assert fake.commands_sent == [("set_zone_clean", {"ctrl_value": 2})]
+
+
+async def test_send_command_set_preference_type(hass: HomeAssistant) -> None:
+    fake = FakeAdapter(props=PROPS_IDLE)
+    await _setup(hass, fake)
+
+    await hass.services.async_call(
+        "vacuum",
+        "send_command",
+        {
+            "entity_id": "vacuum.test_robot_vacuum",
+            "command": "set_preference_type",
+            "params": {"prefer_type": 0},
+        },
+        blocking=True,
+    )
+
+    assert fake.preference_type_set == [0]
+
+
+async def test_app_zone_clean_unwraps_list_and_forwards_rect(hass: HomeAssistant) -> None:
+    from unittest.mock import AsyncMock
+
+    fake = FakeAdapter(props=PROPS_IDLE)
+    entry = await _setup(hass, fake)
+    coordinator = entry.runtime_data
+    coordinator.async_zone_clean = AsyncMock()  # type: ignore[method-assign]
+
+    await KarcherVacuum(coordinator).async_send_command(
+        "app_zone_clean", [{"rect_px": [1, 2, 3, 4]}]
+    )
+
+    coordinator.async_zone_clean.assert_awaited_once_with((1.0, 2.0, 3.0, 4.0))
+
+
+@pytest.mark.parametrize(
+    ("params", "message"),
+    [
+        (None, "requires a rect_px"),
+        ({"rect_px": [1, 2, 3]}, r"rect_px must be \[x0, y0, x1, y1\]"),
+        ({}, r"rect_px must be"),
+    ],
+)
+async def test_app_zone_clean_rejects_bad_params(
+    hass: HomeAssistant, params: Any, message: str
+) -> None:
+    fake = FakeAdapter(props=PROPS_IDLE)
+    entry = await _setup(hass, fake)
+
+    with pytest.raises(ServiceValidationError, match=message):
+        await KarcherVacuum(entry.runtime_data).async_send_command("app_zone_clean", params)
+
+    assert fake.commands_sent == []

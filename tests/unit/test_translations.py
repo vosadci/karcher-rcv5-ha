@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import ast
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -36,6 +37,15 @@ def _key_paths(obj: object, prefix: str = "") -> set[str]:
     return keys
 
 
+# Exception messages ship in English only (a maintainer decision, 2026-12-21).
+# HA falls back to English for keys a language lacks.
+_ENGLISH_ONLY = ("/exceptions",)
+
+
+def _english_only(keys: set[str]) -> set[str]:
+    return {k for k in keys if not k.startswith(_ENGLISH_ONLY)}
+
+
 def _lang_files() -> list[Path]:
     return sorted(_TRANSLATIONS.glob("*.json"))
 
@@ -52,8 +62,8 @@ def test_strings_json_matches_en() -> None:
 @pytest.mark.parametrize("lang_file", _lang_files(), ids=lambda p: p.stem)
 def test_language_key_parity(lang_file: Path) -> None:
     """Every language has exactly en's key tree — no missing or extra keys."""
-    en_keys = _key_paths(_load(_TRANSLATIONS / "en.json"))
-    lang_keys = _key_paths(_load(lang_file))
+    en_keys = _english_only(_key_paths(_load(_TRANSLATIONS / "en.json")))
+    lang_keys = _english_only(_key_paths(_load(lang_file)))
     missing = sorted(en_keys - lang_keys)
     extra = sorted(lang_keys - en_keys)
     assert not missing, f"{lang_file.name} missing keys: {missing}"
@@ -103,3 +113,85 @@ def test_every_config_flow_error_key_has_a_string() -> None:
 
     defined = set(_load(_STRINGS)["config"]["error"])
     assert keys <= defined, f"config_flow returns keys with no string: {sorted(keys - defined)}"
+
+
+_HA_EXCEPTIONS = {
+    "ConfigEntryAuthFailed",
+    "ConfigEntryError",
+    "ConfigEntryNotReady",
+    "HomeAssistantError",
+    "ServiceValidationError",
+    "UpdateFailed",
+    "UpdateFailedUnreachable",
+}
+
+
+def _raised_ha_exceptions() -> list[tuple[str, ast.Call]]:
+    """Every `raise <HA exception>(...)` in the package, with its file:line."""
+    found: list[tuple[str, ast.Call]] = []
+    for path in sorted(_PKG.glob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if not isinstance(node, ast.Raise) or not isinstance(node.exc, ast.Call):
+                continue
+            func = node.exc.func
+            if isinstance(func, ast.Name) and func.id in _HA_EXCEPTIONS:
+                found.append((f"{path.name}:{node.lineno}", node.exc))
+    return found
+
+
+def test_raised_exceptions_are_found() -> None:
+    """Guard the scan itself: an empty result would make the next test vacuous."""
+    assert len(_raised_ha_exceptions()) > 20
+
+
+@pytest.mark.parametrize(
+    ("where", "call"), _raised_ha_exceptions(), ids=lambda v: v if isinstance(v, str) else ""
+)
+def test_raised_exception_is_translated(where: str, call: ast.Call) -> None:
+    """Each raise names a translation key that exists, with matching placeholders."""
+    kwargs = {kw.arg: kw.value for kw in call.keywords}
+    assert not call.args, f"{where}: pass translation_key, not a message"
+    assert "translation_domain" in kwargs, f"{where}: missing translation_domain"
+    key_node = kwargs.get("translation_key")
+    assert key_node is not None, f"{where}: missing translation_key"
+    if not isinstance(key_node, ast.Constant):
+        # Keys picked at runtime (desc.error_key) are checked where they are
+        # written, by test_error_keys_have_a_string.
+        return
+
+    messages = _load(_STRINGS)["exceptions"]
+    assert key_node.value in messages, f"{where}: {key_node.value!r} not in strings.json"
+
+    wanted = set(re.findall(r"{(\w+)}", messages[key_node.value]["message"]))
+    given_node = kwargs.get("translation_placeholders")
+    given = (
+        {k.value for k in given_node.keys if isinstance(k, ast.Constant)}
+        if isinstance(given_node, ast.Dict)
+        else set()
+    )
+    assert given == wanted, f"{where}: placeholders {sorted(given)} != {sorted(wanted)}"
+
+
+def test_error_keys_have_a_string() -> None:
+    """Literal `error_key=` values (per-room select descriptions) are real keys."""
+    messages = _load(_STRINGS)["exceptions"]
+    keys = {
+        kw.value.value
+        for path in _PKG.glob("*.py")
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+        if isinstance(node, ast.Call)
+        for kw in node.keywords
+        if kw.arg == "error_key" and isinstance(kw.value, ast.Constant)
+    }
+    assert keys, "no error_key= found; the scan is broken"
+    missing = sorted(k for k in keys if k not in messages)
+    assert not missing, f"error_key values missing from strings.json: {missing}"
+
+
+def test_every_config_field_has_a_description() -> None:
+    """Quality-scale config-flow: each field carries a data_description."""
+    steps = _load(_STRINGS)["config"]["step"]
+    for name, step in steps.items():
+        fields = set(step.get("data", {}))
+        described = set(step.get("data_description", {}))
+        assert fields == described, f"step {name!r}: fields {sorted(fields)} != {sorted(described)}"

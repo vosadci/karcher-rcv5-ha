@@ -7,6 +7,7 @@ import asyncio
 import contextlib
 import logging
 from typing import Any
+from unittest.mock import AsyncMock
 
 import pytest
 from custom_components.karcher_home_robots._types import RoomPreference
@@ -21,7 +22,12 @@ from custom_components.karcher_home_robots.exceptions import (
 )
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryError
+from homeassistant.exceptions import (
+    ConfigEntryAuthFailed,
+    ConfigEntryError,
+    HomeAssistantError,
+    ServiceValidationError,
+)
 from homeassistant.helpers.update_coordinator import UpdateFailed
 from pytest_homeassistant.common import MockConfigEntry
 from tests.conftest import (
@@ -988,3 +994,57 @@ async def test_cancelled_task_is_not_logged_as_a_failure(
         await hass.async_block_till_done()
 
     assert "Background task" not in caplog.text
+
+
+# ---------------------------------------------------------------------------
+# Action failures surface as HomeAssistantError (quality-scale action-exceptions)
+# ---------------------------------------------------------------------------
+
+_ACTIONS: list[tuple[str, str, tuple[Any, ...]]] = [
+    ("send_command", "async_send_command", ("app_start", {})),
+    ("set_property", "async_set_property", ({"wind": 1},)),
+    ("send_command", "async_reset_consumable", (1,)),
+    ("set_preference_type", "async_set_preference_type", (0,)),
+    ("set_preference", "async_set_room_order", ([r.room_id for r in TEST_ROOMS],)),
+]
+
+
+@pytest.mark.parametrize(
+    ("error", "key"),
+    [
+        (TransientError("down"), "command_unreachable"),
+        (PermanentError("refused"), "command_rejected"),
+    ],
+)
+@pytest.mark.parametrize(("adapter_method", "action", "args"), _ACTIONS)
+async def test_cloud_failure_in_action_raises_home_assistant_error(
+    hass: HomeAssistant,
+    *,
+    adapter_method: str,
+    action: str,
+    args: tuple[Any, ...],
+    error: Exception,
+    key: str,
+) -> None:
+    fake = FakeAdapter(props=make_props(current_map_id="1"), rooms=TEST_ROOMS)
+    entry = await _setup(hass, fake)
+    setattr(fake, adapter_method, AsyncMock(side_effect=error))
+
+    with pytest.raises(HomeAssistantError) as raised:
+        await getattr(entry.runtime_data, action)(*args)
+
+    assert not isinstance(raised.value, ServiceValidationError)
+    assert raised.value.__cause__ is error
+    assert raised.value.translation_key == key
+
+
+async def test_vacuum_start_cloud_failure_reaches_caller_as_home_assistant_error(
+    hass: HomeAssistant,
+) -> None:
+    fake = FakeAdapter(rooms=TEST_ROOMS)
+    await _setup(hass, fake)
+    fake.send_command = AsyncMock(side_effect=TransientError("down"))  # type: ignore[method-assign]
+    vacuum_id = next(s.entity_id for s in hass.states.async_all("vacuum"))
+
+    with pytest.raises(HomeAssistantError):
+        await hass.services.async_call("vacuum", "start", {"entity_id": vacuum_id}, blocking=True)

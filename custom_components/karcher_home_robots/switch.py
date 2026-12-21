@@ -14,6 +14,7 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from ._types import DeviceProperties, RoomPreference
+from .const import DOMAIN
 from .coordinator import KarcherCoordinator
 from .entity import KarcherEntity, add_room_entities
 
@@ -93,7 +94,10 @@ class KarcherRoomCustomSwitch(KarcherEntity, SwitchEntity):
     async def _set_check(self, value: int) -> None:
         pref = self._pref()
         if pref is None:
-            raise ServiceValidationError("Room preference not loaded yet")
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="preferences_not_loaded",
+            )
         await self.coordinator.async_set_room_preference(
             self._room_id, _dataclass_replace(pref, check=value)
         )

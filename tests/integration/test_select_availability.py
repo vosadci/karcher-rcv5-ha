@@ -875,7 +875,7 @@ async def test_room_order_number_set_value_missing_room_raises(hass: HomeAssista
     coordinator = entry.runtime_data
 
     entity = KarcherRoomOrderNumber(coordinator, room_id=99, room_name="Ghost")
-    with pytest.raises(ServiceValidationError, match="not in preference list"):
+    with pytest.raises(ServiceValidationError, match="not in the preference list"):
         await entity.async_set_native_value(1.0)
 
 

@@ -16,9 +16,10 @@ from custom_components.karcher_home_robots.exceptions import (
     NetworkError,
     TokenRejected,
     TransientError,
+    ValidationError,
 )
 from homeassistant.exceptions import ConfigEntryAuthFailed
-from homeassistant.helpers.update_coordinator import UpdateFailed
+from homeassistant.helpers.update_coordinator import UpdateFailed, UpdateFailedUnreachable
 from karcher.exception import KarcherHomeException, KarcherHomeInvalidAuth
 from tests.conftest import PROPS_IDLE, TEST_DEVICE
 
@@ -205,13 +206,13 @@ async def test_coordinator_raises_config_entry_auth_failed_after_reauth_limit(
 
 
 async def test_coordinator_raises_update_failed_when_reauth_transient(hass: Any) -> None:
-    """UpdateFailed is raised if silent_reauth itself hits a transient error."""
+    """A transient reauth failure is reported as unreachable, like a failed fetch."""
     adapter = MagicMock()
     adapter.fetch_properties = AsyncMock(side_effect=TokenRejected("expired"))
     adapter.silent_reauth = AsyncMock(side_effect=TransientError("network blip"))
 
     coord = KarcherCoordinator(hass, adapter, TEST_DEVICE)
-    with pytest.raises(UpdateFailed):
+    with pytest.raises(UpdateFailedUnreachable):
         await coord._async_update_data()
 
 
@@ -233,7 +234,7 @@ async def test_coordinator_raises_auth_failed_when_retry_fetch_rejects_auth(
 async def test_coordinator_raises_update_failed_when_retry_fetch_transient(
     hass: Any,
 ) -> None:
-    """UpdateFailed is raised if the post-reauth retry fetch raises TransientError."""
+    """A transient retry fetch is reported as unreachable, like a failed fetch."""
     adapter = MagicMock()
     adapter.fetch_properties = AsyncMock(
         side_effect=[TokenRejected("expired"), TransientError("still down")]
@@ -241,7 +242,7 @@ async def test_coordinator_raises_update_failed_when_retry_fetch_transient(
     adapter.silent_reauth = AsyncMock(return_value=None)
 
     coord = KarcherCoordinator(hass, adapter, TEST_DEVICE)
-    with pytest.raises(UpdateFailed):
+    with pytest.raises(UpdateFailedUnreachable):
         await coord._async_update_data()
 
 
@@ -287,3 +288,18 @@ async def test_subscribe_dns_failure_raises_network_error(
 
     with pytest.raises(NetworkError):
         await adapter.subscribe(TEST_DEVICE, lambda _props: None)
+
+
+async def test_coordinator_raises_update_failed_when_retry_fetch_invalid(hass: Any) -> None:
+    """A malformed retry fetch is a failed update, not an unreachable cloud."""
+    adapter = MagicMock()
+    adapter.fetch_properties = AsyncMock(
+        side_effect=[TokenRejected("expired"), ValidationError("garbled")]
+    )
+    adapter.silent_reauth = AsyncMock(return_value=None)
+
+    coord = KarcherCoordinator(hass, adapter, TEST_DEVICE)
+    with pytest.raises(UpdateFailed) as raised:
+        await coord._async_update_data()
+
+    assert not isinstance(raised.value, UpdateFailedUnreachable)

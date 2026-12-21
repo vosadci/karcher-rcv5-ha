@@ -64,7 +64,7 @@ Enforced by `tests/tools/check_imports.py` (pre-commit + CI).
 | `coordinator.py` | State lifetime, push/poll reconciliation, room UI state |
 | `state.py` | `VacuumState` + `derive_vacuum_state` — pure telemetry → state mapping, no I/O |
 | `_room_names.py` | `RoomNameWatcher` — pure debounced rename detection; returns a `RepairAction` the coordinator applies, no HA, no I/O |
-| `_outage.py` | `OutageTracker` — pure cloud-reachability state machine: repair threshold and log throttle; caller supplies the clock, no HA, no I/O |
+| `_outage.py` | `OutageTracker` — pure cloud-reachability state machine: repair threshold; caller supplies the clock, no HA, no I/O |
 | `_repairs.py` | `RepairAction` — the shared CREATE/CLEAR/NONE vocabulary the pure detectors return and the coordinator applies. Scoped to *our own* repairs in the `karcher_home_robots` domain: HA's `vacuum`-domain `segments_changed` repair is raised and cleared by `vacuum.py` itself, since core hangs that API off the entity |
 | `_model_profile.py` | The product-ID → model table: display name, support tier, evidence, and the README block generated from it. Stdlib only — **no relative imports either**, because `tests/tools/check_docs.py` loads it by path with no venv |
 | `_novel_values.py` | `NovelValueTracker` — records each out-of-table `work_mode` / `fault` / zone type / suction / water / mode once per session for diagnostics, and picks the log level from the support tier; no HA, no I/O |
@@ -232,7 +232,7 @@ Three fast layers plus one opt-in hardware layer:
 - **Integration** — full HA loop via `pytest-homeassistant`. Covers entity states, config flow, reauth, diagnostics, migration, offline semantics.
 - **HIL** — opt-in, not CI-blocking, expected before a release tag.
 
-Coverage gates (CI): lines ≥ 85%, branches ≥ 80%. Adapter and `derive_vacuum_state` held at 100%.
+Coverage gates (CI): lines ≥ 85%, branches ≥ 80%, and every module above 95% combined (HA quality-scale `test-coverage`). Adapter and `derive_vacuum_state` held at 100%.
 
 ## Map
 
@@ -294,7 +294,7 @@ Reconnect-from-snapshot: when a config entry carries a complete snapshot (both U
 - Minimum HA version: 2026.12.0
 - Python 3.14+ — required at *parse time*: the codebase uses PEP 758 bare except tuples (`except KeyError, TypeError:`), which are a SyntaxError on ≤ 3.13. Tooling running older interpreters cannot even import the package.
 - Battery is a separate `SensorEntity` (removed from `VacuumEntity` in HA 2026.8)
-- `quality_scale: silver` (diagnostics landed in Phase 4)
+- `quality_scale: gold` (audited against HA's rule list; `tests/tools/check_quality_scale.py` gates releases)
 - `iot_class: cloud_push`
 
 ## Versioning

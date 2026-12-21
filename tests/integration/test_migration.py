@@ -8,6 +8,7 @@ v1 never shipped and fails migration cleanly (MIGRATION_ERROR, not a crash).
 
 from __future__ import annotations
 
+from custom_components.karcher_home_robots import async_migrate_entry
 from custom_components.karcher_home_robots.const import DOMAIN
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
@@ -76,3 +77,24 @@ async def test_v3_entry_not_modified(hass: HomeAssistant) -> None:
     # Setup adds region_endpoint_snapshot; the original keys are untouched.
     for key, value in data_before.items():
         assert entry.data[key] == value
+
+
+async def test_migrate_refuses_a_newer_version(hass: HomeAssistant) -> None:
+    """A downgrade leaves the entry alone rather than guessing at its shape."""
+    entry = MockConfigEntry(
+        domain=DOMAIN, data=ENTRY_DATA, unique_id=TEST_DEVICE.device_id, version=4
+    )
+    entry.add_to_hass(hass)
+
+    assert await async_migrate_entry(hass, entry) is False
+    assert entry.data == ENTRY_DATA
+
+
+async def test_migrate_current_version_is_a_noop(hass: HomeAssistant) -> None:
+    entry = MockConfigEntry(
+        domain=DOMAIN, data=ENTRY_DATA, unique_id=TEST_DEVICE.device_id, version=3
+    )
+    entry.add_to_hass(hass)
+
+    assert await async_migrate_entry(hass, entry) is True
+    assert entry.data == ENTRY_DATA

@@ -6,12 +6,14 @@ from __future__ import annotations
 from typing import Any
 from unittest.mock import patch
 
+from custom_components.karcher_home_robots._account_registry import get_shared_adapter
 from custom_components.karcher_home_robots.adapter import Device
 from custom_components.karcher_home_robots.config_flow import (
     CONF_DEVICE_ID,
     CONF_EMAIL,
     CONF_PASSWORD,
     CONF_REGION,
+    _fetch_devices_isolated,
     _try_authenticate,
 )
 from custom_components.karcher_home_robots.const import DOMAIN
@@ -20,6 +22,7 @@ from custom_components.karcher_home_robots.exceptions import (
     ClientError,
     MalformedDeviceError,
 )
+from homeassistant.config_entries import SOURCE_RECONFIGURE
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from pytest_homeassistant.common import MockConfigEntry
@@ -164,6 +167,9 @@ async def test_flow_invalid_auth_shows_error(hass: HomeAssistant) -> None:
     assert result["step_id"] == "credentials"
     assert result["errors"]["base"] == "invalid_auth"
 
+    result = await _recover_user_flow(hass, result)
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+
 
 async def test_flow_cannot_connect_shows_error(hass: HomeAssistant) -> None:
     """Network failure shows cannot_connect on the credentials form."""
@@ -179,6 +185,9 @@ async def test_flow_cannot_connect_shows_error(hass: HomeAssistant) -> None:
 
     assert result["type"] == FlowResultType.FORM
     assert result["errors"]["base"] == "cannot_connect"
+
+    result = await _recover_user_flow(hass, result)
+    assert result["type"] == FlowResultType.CREATE_ENTRY
 
 
 async def test_flow_no_devices_shows_error(hass: HomeAssistant) -> None:
@@ -198,6 +207,9 @@ async def test_flow_no_devices_shows_error(hass: HomeAssistant) -> None:
 
     assert result["type"] == FlowResultType.FORM
     assert result["errors"]["base"] == "no_devices"
+
+    result = await _recover_user_flow(hass, result)
+    assert result["type"] == FlowResultType.CREATE_ENTRY
 
 
 # ---------------------------------------------------------------------------
@@ -331,6 +343,13 @@ async def test_reauth_flow_bad_password_shows_error(hass: HomeAssistant) -> None
     assert result["type"] == FlowResultType.FORM
     assert result["step_id"] == "reauth_confirm"
     assert result["errors"]["base"] == "invalid_auth"
+
+    with _patch_validate_credentials(), patch_adapter(FakeAdapter(props=PROPS_IDLE)):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {CONF_PASSWORD: "right"}
+        )
+        await hass.async_block_till_done()
+    assert result["reason"] == "reauth_successful"
 
 
 # ---------------------------------------------------------------------------
@@ -643,3 +662,233 @@ async def test_try_authenticate_shared_adapter_malformed_device(hass: HomeAssist
         assert not adapter_mock.closed
     finally:
         await release_adapter(hass, "u@e.com")
+
+
+# ---------------------------------------------------------------------------
+# Reconfigure
+# ---------------------------------------------------------------------------
+
+
+async def _recover_user_flow(hass: HomeAssistant, result: Any) -> Any:
+    """Fix the cause of a credentials error and finish the flow."""
+    with _patch_try_authenticate(), patch_adapter(FakeAdapter(props=PROPS_IDLE)):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {CONF_EMAIL: "test@example.com", CONF_PASSWORD: "secret"}
+        )
+        await hass.async_block_till_done()
+    return result
+
+
+async def _recover_reconfigure(
+    hass: HomeAssistant,
+    result: Any,
+    user_input: dict[str, str] | None = None,
+    devices: list[Device] | None = None,
+) -> Any:
+    """Submit valid input after a reconfigure error and finish the flow."""
+    with (
+        _patch_fetch_devices(devices=devices),
+        _patch_try_authenticate(devices=devices),
+        patch_adapter(FakeAdapter(props=PROPS_IDLE)),
+    ):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], user_input or _NEW
+        )
+        await hass.async_block_till_done()
+    return result
+
+
+def _patch_fetch_devices(error_key: str | None = None, devices: list[Device] | None = None) -> Any:
+    """Patch the region-change path (a separate login)."""
+    return patch(
+        "custom_components.karcher_home_robots.config_flow._fetch_devices_isolated",
+        return_value=(error_key, [] if error_key else (devices or [TEST_DEVICE])),
+    )
+
+
+def _entry(
+    hass: HomeAssistant, device: Device = TEST_DEVICE, email: str = "test@example.com"
+) -> MockConfigEntry:
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={
+            CONF_REGION: "eu",
+            CONF_EMAIL: email,
+            CONF_PASSWORD: "old-password",
+            CONF_DEVICE_ID: device.device_id,
+        },
+        unique_id=device.device_id,
+        version=3,
+    )
+    entry.add_to_hass(hass)
+    return entry
+
+
+async def _start_reconfigure(hass: HomeAssistant, entry: MockConfigEntry) -> Any:
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_RECONFIGURE, "entry_id": entry.entry_id}
+    )
+    assert result["type"] == FlowResultType.FORM
+    assert result["step_id"] == "reconfigure"
+    return result
+
+
+_NEW = {CONF_REGION: "us", CONF_EMAIL: "new@example.com", CONF_PASSWORD: "new-password"}
+
+
+async def test_reconfigure_updates_region_and_credentials(hass: HomeAssistant) -> None:
+    """New region and credentials are saved; the old region's endpoints are not reused."""
+    entry = _entry(hass)
+    stale = {"rest_base_url": "https://eu.old.example.com", "mqtt_url": None}
+    hass.config_entries.async_update_entry(
+        entry, data={**entry.data, "region_endpoint_snapshot": stale}
+    )
+    result = await _start_reconfigure(hass, entry)
+    fake = FakeAdapter(props=PROPS_IDLE)
+
+    with _patch_fetch_devices(), patch_adapter(fake):
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], _NEW)
+        await hass.async_block_till_done()
+
+    assert result["type"] == FlowResultType.ABORT
+    assert result["reason"] == "reconfigure_successful"
+    assert {k: entry.data[k] for k in (*_NEW, CONF_DEVICE_ID)} == {
+        **_NEW,
+        CONF_DEVICE_ID: TEST_DEVICE.device_id,
+    }
+    assert fake.setup_snapshots == [None]
+
+
+async def test_reconfigure_bad_password_shows_error(hass: HomeAssistant) -> None:
+    entry = _entry(hass)
+    result = await _start_reconfigure(hass, entry)
+
+    with _patch_fetch_devices("invalid_auth"):
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], _NEW)
+
+    assert result["type"] == FlowResultType.FORM
+    assert result["errors"] == {"base": "invalid_auth"}
+    assert entry.data[CONF_PASSWORD] == "old-password"
+
+    result = await _recover_reconfigure(hass, result)
+    assert result["reason"] == "reconfigure_successful"
+
+
+async def test_reconfigure_refuses_account_without_this_robot(hass: HomeAssistant) -> None:
+    entry = _entry(hass)
+    result = await _start_reconfigure(hass, entry)
+
+    with _patch_fetch_devices(devices=[_DEVICE_A]):
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], _NEW)
+
+    assert result["errors"] == {"base": "robot_not_on_account"}
+    assert entry.data[CONF_EMAIL] == "test@example.com"
+
+    result = await _recover_reconfigure(hass, result)
+    assert result["reason"] == "reconfigure_successful"
+
+
+async def test_reconfigure_refuses_region_change_for_shared_account(hass: HomeAssistant) -> None:
+    """Region is per account; one robot alone cannot move it while a sibling stays."""
+    entry = _entry(hass, _DEVICE_A)
+    _entry(hass, _DEVICE_B, email="TEST@example.com")
+    result = await _start_reconfigure(hass, entry)
+
+    with _patch_fetch_devices(devices=[_DEVICE_A, _DEVICE_B]):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {**_NEW, CONF_EMAIL: "test@example.com"}
+        )
+
+    assert result["errors"] == {"base": "region_shared_account"}
+    assert entry.data[CONF_REGION] == "eu"
+
+    # Keeping the account's region resolves it.
+    result = await _recover_reconfigure(
+        hass, result, {**_NEW, CONF_REGION: "eu", CONF_EMAIL: "test@example.com"}, [_DEVICE_A]
+    )
+    assert result["reason"] == "reconfigure_successful"
+
+
+async def test_reconfigure_password_only_for_shared_account(hass: HomeAssistant) -> None:
+    entry = _entry(hass, _DEVICE_A)
+    _entry(hass, _DEVICE_B)
+    result = await _start_reconfigure(hass, entry)
+
+    with (
+        _patch_try_authenticate(devices=[_DEVICE_A, _DEVICE_B]) as shared_path,
+        _patch_fetch_devices() as separate_login,
+        patch_adapter(FakeAdapter()),
+    ):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"],
+            {CONF_REGION: "eu", CONF_EMAIL: "test@example.com", CONF_PASSWORD: "new-password"},
+        )
+        await hass.async_block_till_done()
+
+    assert result["reason"] == "reconfigure_successful"
+    assert entry.data[CONF_PASSWORD] == "new-password"
+    # Same region: validated through the shared session, never a second login.
+    assert shared_path.call_count == 1
+    assert separate_login.call_count == 0
+
+
+async def test_fetch_devices_isolated_closes_temporary_adapter(hass: HomeAssistant) -> None:
+    fake = FakeAdapter(devices=[_DEVICE_A])
+    with patch(
+        "custom_components.karcher_home_robots.config_flow.KarcherAdapter", return_value=fake
+    ):
+        error, devices = await _fetch_devices_isolated(hass, "eu", "a@b.c", "pw")
+
+    assert (error, devices) == (None, [_DEVICE_A])
+    assert fake.closed is True
+
+
+async def test_reconfigure_new_email_releases_the_old_account(hass: HomeAssistant) -> None:
+    """The reload must give back the adapter taken under the email setup used."""
+    entry = _entry(hass)
+    with patch_adapter(FakeAdapter(props=PROPS_IDLE)):
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        assert get_shared_adapter(hass, "test@example.com") is not None
+        result = await _start_reconfigure(hass, entry)
+
+        with _patch_try_authenticate():
+            result = await hass.config_entries.flow.async_configure(
+                result["flow_id"],
+                {CONF_REGION: "eu", CONF_EMAIL: "new@example.com", CONF_PASSWORD: "pw"},
+            )
+            await hass.async_block_till_done()
+
+    assert result["reason"] == "reconfigure_successful"
+    assert get_shared_adapter(hass, "test@example.com") is None
+    assert get_shared_adapter(hass, "new@example.com") is not None
+
+
+async def test_reconfigure_moves_robot_to_another_account_in_another_region(
+    hass: HomeAssistant,
+) -> None:
+    """Leaving a shared account does not change that account's region."""
+    entry = _entry(hass, _DEVICE_A)
+    _entry(hass, _DEVICE_B)
+    result = await _start_reconfigure(hass, entry)
+
+    with _patch_fetch_devices(devices=[_DEVICE_A]), patch_adapter(FakeAdapter()):
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], _NEW)
+        await hass.async_block_till_done()
+
+    assert result["reason"] == "reconfigure_successful"
+    assert entry.data[CONF_REGION] == "us"
+
+
+async def test_reconfigure_refuses_joining_an_account_in_another_region(
+    hass: HomeAssistant,
+) -> None:
+    """The target account already runs in eu; this robot can't join it as us."""
+    entry = _entry(hass, _DEVICE_A, email="alone@example.com")
+    _entry(hass, _DEVICE_B, email="new@example.com")
+    result = await _start_reconfigure(hass, entry)
+
+    with _patch_fetch_devices(devices=[_DEVICE_A, _DEVICE_B]):
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], _NEW)
+
+    assert result["errors"] == {"base": "region_shared_account"}

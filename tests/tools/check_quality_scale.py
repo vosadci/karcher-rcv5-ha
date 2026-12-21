@@ -11,7 +11,12 @@ A tier is "earned" when every rule belonging to it and every rule in
 all lower tiers is `done` or `exempt`. The highest earned tier is the
 maximum the manifest may claim.
 
-Exit status: 0 = claim is valid, 1 = claim exceeds earned tier.
+Also fails when the YAML misses a rule from TIERS, lists a rule HA does
+not define, or uses a status other than done/todo/exempt. Keep TIERS in
+step with ALL_RULES in HA core's script/hassfest/quality_scale.py.
+
+Exit status: 0 = claim is valid, 1 = claim exceeds earned tier or the
+YAML is malformed.
 
 Stdlib only — runs without a venv bootstrap.
 """
@@ -40,9 +45,11 @@ TIERS: dict[str, list[str]] = {
         "config-flow-test-coverage",
         "dependency-transparency",
         "docs-actions",
+        "docs-conditions",
         "docs-high-level-description",
         "docs-installation-instructions",
         "docs-removal-instructions",
+        "docs-triggers",
         "entity-event-setup",
         "entity-unique-id",
         "has-entity-name",
@@ -165,7 +172,7 @@ def _load_manifest_claim() -> str:
     except (OSError, json.JSONDecodeError) as exc:
         print(f"error: cannot read manifest.json: {exc}", file=sys.stderr)
         sys.exit(1)
-    claim = manifest.get("quality_scale", "")
+    claim = str(manifest.get("quality_scale", ""))
     if claim not in TIER_ORDER:
         print(
             f"error: manifest.json quality_scale={claim!r} is not a recognised tier "
@@ -200,15 +207,18 @@ def main() -> int:
     text = QS_YAML.read_text(encoding="utf-8")
     rules = _parse_yaml_rules(text)
 
-    # Warn about any rule slug in TIERS not present in the YAML
-    missing: list[str] = []
-    for tier_rules in TIERS.values():
-        for slug in tier_rules:
-            if slug not in rules:
-                missing.append(slug)
-    if missing:
-        for slug in missing:
-            print(f"warning: rule {slug!r} not found in quality_scale.yaml", file=sys.stderr)
+    known = {slug for tier_rules in TIERS.values() for slug in tier_rules}
+    problems = [f"rule {s!r} missing from quality_scale.yaml" for s in sorted(known - rules.keys())]
+    problems += [f"rule {s!r} is not a known HA rule" for s in sorted(rules.keys() - known)]
+    problems += [
+        f"rule {s!r} has invalid status {v!r}"
+        for s, v in sorted(rules.items())
+        if v not in ("done", "todo", "exempt")
+    ]
+    if problems:
+        for msg in problems:
+            print(f"error: {msg}", file=sys.stderr)
+        return 1
 
     earned = _highest_earned_tier(rules)
     claimed = _load_manifest_claim()
