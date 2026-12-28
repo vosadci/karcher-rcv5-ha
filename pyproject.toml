@@ -59,7 +59,7 @@ test = [
   # pre-release HA and runs in CI, so a beta pin goes red rather than merging.
   # Bump together with the aiohttp floor above, which tracks this HA's exact
   # aiohttp pin.
-  "pytest-homeassistant==2026.12.2",
+  "pytest-homeassistant==2026.12.3",
   # map_render.py imports numpy. HA's Docker image ships it (its Dockerfile
   # installs requirements_all.txt), but neither HA's package nor
   # pytest-homeassistant installs it (phcc used to). Match HA's
