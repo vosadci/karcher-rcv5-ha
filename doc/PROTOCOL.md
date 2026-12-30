@@ -2521,11 +2521,11 @@ obstacle is that the pinned library's enum omits the ID.
 
 `wind` (suction) and `water` are not numbered the same on every model. Sources: the Home
 Robots APK v1.4.32 (jadx, `ControlMainActivity` / `ControlMain330GActivity`) and the Indoor
-Robots app 1.0.5 (blutter, `ProductType.support*List()` and the `Clean*` enums). **No hardware
-capture backs the Indoor Robots rows**; they are the app's UI options, not proof of what the
-firmware accepts. Two robot-observed facts back the RVF 7 pair: a Comfort reporting `wind: 4`
-(issue #180) and a Comfort reporting `water: 3` after the highest water level was set in the
-vendor app (issue #264), neither of which the RCV 5 scale can hold.
+Robots app 1.0.5 (blutter, `ProductType.support*List()` and the `Clean*` enums). **Most of the
+Indoor Robots rows rest on the app's UI options alone**, not proof of what the firmware accepts.
+The exception is the RVF 7 pair, where two robot-observed facts back the scale: a Comfort
+reporting `wind: 4` (issue #180) and a Comfort reporting `water: 3` after the highest water level
+was set in the vendor app (issue #264), neither of which the RCV 5 scale can hold.
 
 | Model | `wind` | `water` | `mode` |
 |---|---|---|---|
