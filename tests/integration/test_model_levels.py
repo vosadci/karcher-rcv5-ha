@@ -231,11 +231,9 @@ WATER_LEVELS = [
     (RCV5, "low", 0),
     (RCV5, "medium", 1),
     (RCV5, "high", 2),
-    # No robot has reported an RVF 7 water value, so it follows the default scale. If
-    # a water_levels row is ever added these three rows must change with it.
-    (RVF7_COMFORT, "low", 0),
-    (RVF7_COMFORT, "medium", 1),
-    (RVF7_COMFORT, "high", 2),
+    (RVF7_COMFORT, "low", 1),
+    (RVF7_COMFORT, "medium", 2),
+    (RVF7_COMFORT, "high", 3),
 ]
 
 
@@ -264,7 +262,7 @@ async def test_water_level_reads_and_writes_the_models_number(
 
 
 @pytest.mark.parametrize(
-    ("product_id", "medium_raw", "high_raw"), [(RCV5, 1, 2), (RVF7_COMFORT, 1, 2)]
+    ("product_id", "medium_raw", "high_raw"), [(RCV5, 1, 2), (RVF7_COMFORT, 2, 3)]
 )
 async def test_room_water_is_translated_both_ways(
     hass: HomeAssistant, product_id: str, medium_raw: int, high_raw: int

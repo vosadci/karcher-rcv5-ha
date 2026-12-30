@@ -131,9 +131,10 @@ RVF7_TEMPLATE = "1688471264069652480"
 # and the vendor's Indoor Robots app lists silent..turbo as 1..4 for this model.
 RVF7_WIND_LEVELS = (1, 2, 3, 4)
 
-# Water is deliberately not remapped. The vendor app lists 1..3 for this model, but those
-# are enum indices from the app, and no robot has reported a water value yet. A raw
-# 3 here is logged as a novel value, which is how a 1-based scale would show up.
+# RVF 7 water is numbered 1-3, not the RCV 5's 0-2. An owner set the highest water level
+# in the vendor app and the robot reported water=3 (GitHub issue #264), which the 0-2 scale
+# cannot hold; the vendor's Indoor Robots app also lists low..high as 1..3 for this model.
+RVF7_WATER_LEVELS = (1, 2, 3)
 
 
 PROFILES: tuple[ModelProfile, ...] = (
@@ -205,6 +206,7 @@ PROFILES: tuple[ModelProfile, ...] = (
             f"Own property-schema template {RVF7_TEMPLATE}; adds camera and voice over Agora."
         ),
         wind_levels=RVF7_WIND_LEVELS,
+        water_levels=RVF7_WATER_LEVELS,
     ),
     ModelProfile(
         product_id="1950097614355394560",
@@ -216,6 +218,7 @@ PROFILES: tuple[ModelProfile, ...] = (
             "product ID (GitHub issue #180)."
         ),
         wind_levels=RVF7_WIND_LEVELS,
+        water_levels=RVF7_WATER_LEVELS,
     ),
     ModelProfile(
         product_id="1670775876502392832",
