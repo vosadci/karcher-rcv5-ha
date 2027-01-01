@@ -1,6 +1,11 @@
 # Issue tracker: Local Markdown
 
-Issues and specs for this repo live as markdown files in `.scratch/`.
+Agent specs and working tickets for this repo live as markdown files in `.scratch/`
+(untracked — see `.gitignore`). This is **not** where the project's public issues live:
+bug reports and feature requests are GitHub issues (referenced by number, e.g. #264,
+templates in `.github/ISSUE_TEMPLATE/`). A bare issue number means the GitHub issue — fetch
+it with `gh issue view <N>`, not from `.scratch/`. The conventions below govern the local
+`.scratch/` specs only.
 
 ## Conventions
 
@@ -16,7 +21,7 @@ Create a new file under `.scratch/<feature-slug>/` (creating the directory if ne
 
 ## When a skill says "fetch the relevant ticket"
 
-Read the file at the referenced path. The user will normally pass the path or the issue number directly.
+Read the file at the referenced path under `.scratch/`. The user will normally pass the path directly (a GitHub issue number refers to the GitHub tracker instead — see the intro).
 
 ## Wayfinding operations
 
