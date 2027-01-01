@@ -32,7 +32,12 @@ repos:
     hooks:
       - id: ruff-check
         args: ["--fix"]
+      # ruff-format reformats fenced `python` code blocks inside Markdown, which
+      # mangles doc snippets that aren't valid Python (e.g. a `POST /path` line in
+      # doc/PROTOCOL.md) and strips intentional alignment elsewhere. Keep it on
+      # real Python only.
       - id: ruff-format
+        exclude: \.md$
 
 
   - repo: https://github.com/gitleaks/gitleaks

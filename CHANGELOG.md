@@ -12,6 +12,10 @@ a CI gate (ADR-0004).
 
 ## [Unreleased]
 
+### Fixed
+- RVF 7 / RVF 7 Comfort: water level (global and per-room) is now sent on the robot's own
+  1–3 scale, so Low, Medium and High set the level you pick instead of one step too low.
+
 ## [2.6.0] — 2026-12-21
 
 ### Added
