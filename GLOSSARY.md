@@ -95,11 +95,11 @@ A line the robot will not cross.
 _Avoid_: barrier, boundary
 
 **No-go zone**:
-An area the robot will not enter.
+A region the robot will not enter.
 _Avoid_: keep-out, forbidden zone, restricted area
 
 **No-mop zone**:
-An area where the robot still vacuums but will not mop.
+A region where the robot still vacuums but will not mop.
 
 **Area carpet**:
 A rug the robot has mapped, drawn as a polygon on the map.
@@ -125,7 +125,7 @@ _Avoid_: treating every non-zero code as an error
 ## Hardware
 
 **Dock**:
-The base the robot returns to and charges on. On models with a suction station
+The unit the robot returns to and charges on. On models with a suction station
 it is also called the **station**, especially for its auto-empty and mop-drying
 functions.
 _Avoid_: base, charger, home base

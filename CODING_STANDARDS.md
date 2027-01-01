@@ -25,7 +25,6 @@ and a finding here is noise:
 - **Docs integrity** — `tests/tools/check_docs.py --strict` (broken links, stale
   generated model table, unindexed `doc/` file, minimum-HA-version drift).
 - **Coverage** — `tests/tools/coverage_gate.py`.
-- **Card freshness** — the shell test pinning `VERSION` in `www/card/constants.js`.
 
 ## Judgement calls to enforce
 
@@ -40,6 +39,14 @@ the custom map keys in `extra_state_attributes`. Each is load-bearing for
 HA-Matter-Hub / Apple Home, and each has a "why" in that table. A change that
 "standardises" one of them is a **defect**, not a cleanup. Flag the change, not
 the pattern.
+
+### The card `VERSION` bump is on the reviewer, not a check
+
+Any change under `www/` must bump `VERSION` in `www/card/constants.js` (CLAUDE.md
+says why — the card is served behind an HA cache). No deterministic gate enforces
+this: the shell test only pins the `VERSION` string it expects in the rendered
+footer, so an edit that forgets to bump passes green. When a diff touches `www/`,
+check that `VERSION` moved and that the shell test's pinned string moved with it.
 
 ### Test quality over coverage
 
