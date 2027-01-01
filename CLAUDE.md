@@ -203,4 +203,4 @@ The five canonical triage roles, each label string equal to its name. See `docs/
 
 ### Domain docs
 
-Single-context: one root `GLOSSARY.md` + `docs/adr/`, created lazily. See `docs/agents/domain.md`.
+Single-context: one root `GLOSSARY.md`; architectural decisions live in `ARCHITECTURE.md` (the retired `docs/adr/` tree is not recreated). See `docs/agents/domain.md`.
