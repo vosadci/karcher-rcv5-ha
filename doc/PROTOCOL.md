@@ -1666,6 +1666,19 @@ model, `work_mode` 36, vacuum + mop, ~24 min clean, DEBUG build of this integrat
     - `DeviceCoverPointDataInfo` is {1 update, 2 x, 3 y}.
     - `DeviceCurrentPoseInfo` is {1 pose_id, 2 update, 3 x, 4 y, 5 phi}.
     - The RCV 5 RobotApp (I3.12.90) has only fields 1–5 in `MapExtInfo`.
+  - **Same bug on the RVF 7, and very likely the RVC 3 (firmware, 2027-01-01).** The RVF 7
+    Comfort firmware (K4.8.60) was extracted and compared against the RVM 4's. Both sides of
+    this bug are shared: `systemApp` `CManagerAiotSocket::handlePoseinfoNotify`'s flag filter
+    (accept 0/1/2, else clear the buffer) is **byte-identical** to the RVM 4's, and
+    `everest-server` `CRobotApp::pushPose2HistoryList` is the same function structurally (same
+    pose-list walk, same flag stores, same bounds) — so the RVF 7 tags mopping poses the same
+    way and then drops them. The RVF 7 therefore has the same mop-mode `cur_path` freeze as the
+    RVM 4, but `ModelProfile.merges_history_by_pose_id` is not set for it, so the integration
+    does not yet recover its mopping path. Unreported in the field only because the RVF 7 has
+    ~1 active user, the bug needs mop mode (vacuum-only is unaffected), and it degrades the live
+    map display, not cleaning. The RVC 3 / RVC 3 Comfort run the same `systemApp` source
+    (SigmaStar ARM32) and are inferred to share it; not yet disassembled to confirm. No RVF 7 /
+    RVC 3 owner has reported a mop-mode capture, so this stays firmware-confirmed-but-latent.
 - **Map file downloads that hang (2026-10-26, issue #209 test 6).** Timing the fetch in
   parts showed the DNS lookup is not the cause (≤ 0.47 s) and neither is the REST call for
   the download URL (median 0.46 s). The HTTP GET of the map file itself hung on 38 of 146
@@ -2540,7 +2553,25 @@ The property template does **not** predict the scale: RCV 2 and RCV 3 share
 applies a scale only where `ModelProfile.wind_levels` / `water_levels` says so; today that is
 the RVF 7 pair's `wind` and `water`. Everything else in the table is recorded, not applied:
 
-- The RVM 4 is community-verified on the 0-based scale, and "max" (5) is not obviously "turbo".
+- The RVM 4's "community-verified" status (issues #133, #217) covers **connectivity and
+  start/stop/dock only — it never tested levels**. An owner diagnostic (#217) showed
+  `water: 1, wind: 1`, which fits both a 0-based and a 1-based scale and settles nothing. Do
+  not read it as verifying the 0-based scale. And "max" (5) is not obviously "turbo", so the
+  RVM 4's `wind` is `(1, 2, 3, 5)` if applied — not a uniform 1-4 offset.
+- **Firmware corroboration (2027-01-01).** The RVC 3, RVM 4 and RVF 7 firmware were all
+  extracted and run one shared `systemApp`/`everest` source (the parse format
+  `[CAiotParseBuf] … wind %d, water %d …` and the `[CAppMoppingState] app set waterlevel %d
+  error!` validator are common to all three). The Indoor Robots app sends the UI list value
+  straight as the wire value (no per-model remap), and the RVF 7's robot-observed `wind: 4` /
+  `water: 3` prove that value *is* what this family's firmware accepts. So the RVC 3 / RVC 3
+  Comfort / RVM 4 water (1-3) and RVC 3 suction (1-4) are strongly corroborated — but still
+  lack a robot-origin reading of their own, so under the project rule (don't shift a scale on
+  app evidence alone) they stay unapplied until an owner reports a value the 0-based scale
+  cannot hold. The app lists are identical in Indoor Robots 1.0.5 and 1.0.11.
+- **"Cleaning intensity" is a separate, RVF 7-only control** (issue #264 follow-up). The app's
+  `ProductType.supportCleanStrengthList` returns `sensitive (0) / standard (1) / intensive (2)`
+  for the RVF 7 pair only — empty for the RVC 3 and RVM 4. It is distinct from `wind` and
+  `water`; the integration does not expose it yet.
 
 ---
 
