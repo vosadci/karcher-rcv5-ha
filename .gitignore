@@ -94,3 +94,5 @@ mutants/
 
 # Exploit PoC tooling — research-only, never public. Keep local, never committed.
 tests/tools/rooting/
+
+.scratch/

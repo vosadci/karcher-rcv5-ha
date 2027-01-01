@@ -4,7 +4,7 @@
 
 `karcher_home_robots` — HA custom integration for Kärcher robot vacuums. Every model the
 cloud returns gets the full entity set; the RCV 5 is the maintainer-verified reference the
-protocol was reverse-engineered from. Support tiers live in `_model_profile.py`.
+protocol notes were derived from. Support tiers live in `_model_profile.py`.
 
 Read `ARCHITECTURE.md` before touching code. `doc/PROTOCOL.md` is authoritative on the wire format.
 
@@ -138,7 +138,7 @@ tests/
   tools/coverage_gate.py   — phase-graduated coverage gate (keep this)
   unit/, contract/, integration/, hardware/, fixtures/
 
-doc/               — protocol reverse-engineering reference
+doc/               — protocol reference notes
 ARCHITECTURE.md    — module map, layer rules, error taxonomy, workarounds
 CHANGELOG.md       — version history (shown in HACS)
 ```
@@ -161,7 +161,7 @@ CHANGELOG.md       — version history (shown in HACS)
   card `VERSION` bumps, and library/mechanism plumbing already implied by a user-visible feature.
   Git history and `doc/` hold that detail.
 - Fold related changes into one line (e.g. all per-room preference entities → a single entry).
-- No engineering narration (byte ranges, protocol internals, reverse-engineering findings).
+- No engineering narration (byte ranges, protocol internals, low-level findings).
 - Leave the closed `Phase N` sections alone — historical record.
 
 ## Secrets and sensitive paths — never commit
@@ -172,10 +172,10 @@ CHANGELOG.md       — version history (shown in HACS)
 | Kärcher APKs | `~/src/karcher-research/apps/` |
 | Firmware images (~105 MB `.img`) | `~/src/karcher-research/firmware/<model>/<version>/` — outside the repo. `*.img` is also gitignored, guarding against a copy landing in the working tree |
 | jadx / blutter output | `~/src/karcher-research/derived/apps/` |
-| Robot dumps, captures, security notes | `~/src/karcher-research/{dumps,evidence,private}/` |
-| Research passwords | Not committed anywhere, including `doc/` — redacted from all findings |
+| Robot dumps, captures, research notes | `~/src/karcher-research/{dumps,evidence,private}/` |
+| Research credentials | Not committed anywhere, including `doc/` — redacted from all findings |
 
-Pre-commit secret scan blocks the research passwords. The 3iRobotix CA cert and `iot_dev.p12` were extracted from the APK during the investigation and are not committed anywhere — `karcher-home` does not ship them either (the installed package contains no non-`.py` files). Extraction procedure: `doc/INVESTIGATION.md`.
+Pre-commit secret scan blocks the research credentials. The 3iRobotix CA cert and `iot_dev.p12` were obtained from the APK during research and are not committed anywhere — `karcher-home` does not ship them either (the installed package contains no non-`.py` files). Procedure: `doc/INVESTIGATION.md`.
 
 ## Agents
 
@@ -188,3 +188,19 @@ None — specialist review is handled by `/review` (a skill, not an agent).
 | `/review`      | Manual | Change review (diff-scoped): layering, HA patterns, security posture |
 | `/deep-review` | Manual | Whole-tree adversarial production-readiness pass: reliability, state invariants, test quality, drift guards |
 | `/docs-check`  | Manual | Documentation freshness and consistency check |
+
+## Agent skills
+
+Configuration for Matt Pocock's engineering skills. See `docs/agents/`.
+
+### Issue tracker
+
+Issues and specs live as markdown files under `.scratch/<feature>/` in this repo. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five canonical triage roles, each label string equal to its name. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one root `GLOSSARY.md`; architectural decisions live in `ARCHITECTURE.md` (the retired `docs/adr/` tree is not recreated). See `docs/agents/domain.md`.
