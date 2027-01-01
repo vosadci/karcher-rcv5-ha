@@ -188,3 +188,19 @@ None — specialist review is handled by `/review` (a skill, not an agent).
 | `/review`      | Manual | Change review (diff-scoped): layering, HA patterns, security posture |
 | `/deep-review` | Manual | Whole-tree adversarial production-readiness pass: reliability, state invariants, test quality, drift guards |
 | `/docs-check`  | Manual | Documentation freshness and consistency check |
+
+## Agent skills
+
+Configuration for Matt Pocock's engineering skills. See `docs/agents/`.
+
+### Issue tracker
+
+Issues and specs live as markdown files under `.scratch/<feature>/` in this repo. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five canonical triage roles, each label string equal to its name. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one root `GLOSSARY.md` + `docs/adr/`, created lazily. See `docs/agents/domain.md`.
